@@ -13,11 +13,17 @@ npm install
 npm start
 ```
 
-The terminal prints two links:
+The terminal prints a link for each screen:
 
-- **Host screen**: open it on a laptop or TV. It shows the QR code, who's up
-  and their card, who's next, the rules, everyone's names, and the turn controls. The link contains your host key, so don't share it.
-- **Guest link**: what the QR code points to.
+| Screen    | Address     | What it's for                                                                 |
+| --------- | ----------- | ----------------------------------------------------------------------------- |
+| Player    | `/`         | Join, see your card and how many people are ahead. The QR code opens this.     |
+| Spectate  | `/spectate` | For a TV or laptop: the QR code, who's up, who's next, and adding people without a phone. |
+| Host      | `/host`     | The player screen plus turn controls. Needs the full link with the host key.   |
+
+You can have as many hosts as you like. To add one, open **Host tools** on a host's
+screen and choose **Invite another host**, then have them scan the code. Hosts can
+join the game or just run it. If two hosts press **Next turn** together, only one counts.
 
 Phones must be on the same Wi-Fi as the computer running the app, and the computer
 has to stay awake. If phones can't connect, allow Node through the firewall, and
@@ -25,7 +31,7 @@ avoid guest networks that keep devices apart.
 
 ## The rules
 
-Both screens always show these. To change them, edit `RULES` in `public/common.js`.
+Every screen always shows these. To change them, edit `RULES` in `public/common.js`.
 
 - On your turn, open a new gift or steal one from someone else.
 - A gift can only be stolen twice.
@@ -33,16 +39,16 @@ Both screens always show these. To change them, edit `RULES` in `public/common.j
 ## How the order works
 
 - Aces go first and kings last. Equal ranks go clubs, diamonds, hearts, spades.
-- The order stays secret, apart from the host screen naming who's next. Everyone sees the current player and their card, but
-  other cards are never sent to anyone else's screen, including the host's. Names
-  are listed alphabetically.
+- The order stays secret. Everyone sees the current player and their card, but other
+  cards are never sent to anyone else's screen. Only the spectate and host screens
+  name who's next.
 - Each card is dealt once. A second deck opens if the first runs out.
 - The QR code stays up during the game. Anyone who joins late draws a card that's
   still to come, so they never miss their turn.
 - If someone joins after the last turn, they're up next.
 
 The game is saved in `data/game.json`, so restarting the app picks up where you
-left off. **New game** on the host screen clears it.
+left off. **New game**, under **Host tools**, clears it.
 
 ## Settings
 

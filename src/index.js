@@ -19,17 +19,20 @@ server.on('error', (error) => {
 });
 
 server.listen(port, () => {
-  const hostBase = publicUrl ?? `http://localhost:${port}`;
+  const base = joinUrl();
   console.log(`
   White Elephant is running.
 
-  Host screen (keep this link to yourself):
-    ${hostBase}/host#${hostKey}
+  Big screen, with the QR code guests scan:
+    ${base}/spectate
 
-  Guests scan the QR code there, or open:
-    ${joinUrl()}
+  Hosts, who can play and also run the turns (share only with hosts):
+    ${base}/host#${hostKey}
+
+  Players:
+    ${base}
 `);
   if (!publicUrl && !lanAddress()) {
-    console.warn('  No network found, so phones cannot join yet. Connect to Wi-Fi and reload the host screen.\n');
+    console.warn('  No network found, so phones cannot join yet. Connect to Wi-Fi and restart the app.\n');
   }
 });

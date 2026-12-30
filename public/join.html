@@ -18,6 +18,7 @@
         <input id="name" name="name" maxlength="24" autocomplete="given-name" autocapitalize="words" enterkeyhint="go" required />
         <p id="error" class="error" role="alert"></p>
         <button class="primary">Draw my card</button>
+        <p class="watch">Not playing? <a href="/spectate">Just spectate</a></p>
       </form>
 
       <section id="mine" class="mine" hidden>
@@ -34,11 +35,46 @@
 
       <section class="rules"></section>
 
-      <section id="players-section" hidden>
-        <h2>Who's playing</h2>
-        <ul id="players" class="players"></ul>
-      </section>
+      <details id="host-tools" class="host-tools" hidden>
+        <summary>Host tools</summary>
+        <div class="actions">
+          <button id="invite">Invite another host</button>
+          <button id="reset">New game</button>
+        </div>
+        <div id="remove-section">
+          <h2>Remove someone</h2>
+          <ul id="removable"></ul>
+        </div>
+      </details>
     </main>
+    <footer id="host-bar" class="host-bar" hidden>
+      <p id="host-error" class="error" role="alert"></p>
+      <p id="host-status"></p>
+      <div>
+        <button id="back">Back</button>
+        <button id="advance" class="primary"></button>
+      </div>
+    </footer>
+
+    <dialog id="confirm">
+      <form method="dialog">
+        <h2 id="confirm-title"></h2>
+        <p id="confirm-detail"></p>
+        <menu>
+          <button value="cancel">Cancel</button>
+          <button id="confirm-yes" value="yes" class="primary"></button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog id="invite-dialog">
+      <form method="dialog">
+        <h2>Invite another host</h2>
+        <p>Have them scan this with their phone. They can play and run the turns.</p>
+        <img id="invite-qr" alt="QR code for the host link" />
+        <menu><button class="primary">Done</button></menu>
+      </form>
+    </dialog>
     <script type="module" src="/join.js"></script>
   </body>
 </html>

@@ -1,4 +1,5 @@
-import { cardFace, cardName, el, playerList, post, watchGame } from './common.js';
+import { cardFace, cardName, post, watchGame } from './common.js';
+import { renderHost } from './host.js';
 
 const STORAGE_KEY = 'white-elephant-player';
 const $ = (id) => document.getElementById(id);
@@ -28,11 +29,10 @@ $('join').addEventListener('submit', async (event) => {
 });
 
 function render() {
-  const { players, current, phase, me } = state;
+  const { current, phase, me } = state;
 
   $('join').hidden = Boolean(me);
   $('mine').hidden = !me;
-  $('players-section').hidden = !me;
   const myTurn = Boolean(me) && current?.name === me.name;
   document.body.classList.toggle('my-turn', myTurn);
   // On your own turn, the big card at the top already is the current card.
@@ -55,14 +55,6 @@ function render() {
     $('now-card').replaceChildren(cardFace(current.card, 'medium'));
     $('now-title').textContent = `${current.name} is up now`;
   }
-  $('players').replaceChildren(
-    ...playerList(players, (player) => {
-      const tag = [player.name === me.name && 'You', player.current && 'Up now', player.done && 'Done']
-        .filter(Boolean)
-        .join(' · ');
-      return tag ? [el('span', { className: 'tag' }, tag)] : [];
-    }),
-  );
 }
 
 function statusText({ ahead, done }, myTurn) {
@@ -76,6 +68,7 @@ const reconnect = watchGame(
   (next) => {
     state = next;
     render();
+    renderHost(state);
   },
   () => myId,
 );

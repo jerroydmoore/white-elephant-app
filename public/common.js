@@ -38,14 +38,18 @@ export function cardFace(card, size = '') {
   return face;
 }
 
-export async function post(path, body = {}, headers = {}) {
+export function post(path, body = {}, headers = {}) {
+  return request(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify(body),
+  });
+}
+
+export async function request(path, options) {
   let response;
   try {
-    response = await fetch(path, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...headers },
-      body: JSON.stringify(body),
-    });
+    response = await fetch(path, options);
   } catch {
     throw new Error("Can't reach the game. Check that you're on the party's Wi-Fi.");
   }
@@ -56,20 +60,6 @@ export async function post(path, body = {}, headers = {}) {
 
 for (const section of document.querySelectorAll('.rules')) {
   section.append(el('h2', {}, 'The rules'), el('ul', {}, ...RULES.map((rule) => el('li', {}, rule))));
-}
-
-/** The list of names, in no meaningful order. extras(player) can add nodes to a row. */
-export function playerList(players, extras = () => []) {
-  return players.map((player) => {
-    const item = el(
-      'li',
-      { className: player.current ? 'current' : player.done ? 'done' : '' },
-      el('span', { className: 'name' }, player.name),
-      ...extras(player),
-    );
-    if (player.current) item.setAttribute('aria-current', 'true');
-    return item;
-  });
 }
 
 /**

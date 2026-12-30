@@ -25,7 +25,7 @@ async function firstEvent(playerId = '') {
 }
 
 test('pages, assets and the QR code are served', async () => {
-  for (const path of ['/', '/host', '/join.js', '/host.js', '/common.js', '/styles.css', '/favicon.svg']) {
+  for (const path of ['/', '/host', '/join.js', '/spectate', '/host.js', '/spectate.js', '/common.js', '/styles.css', '/favicon.svg']) {
     assert.equal((await fetch(base + path)).status, 200, path);
   }
   const qr = await fetch(`${base}/qr.svg`);
@@ -67,6 +67,22 @@ test('only the host can run the game, and screens never see the key', async () =
   const state = await firstEvent();
   assert.equal(state.phase, 'playing');
   assert.ok(!JSON.stringify(state).includes(app.hostKey));
+});
+
+test('two hosts pressing next together only move one turn', async () => {
+  await post('/api/join', { name: 'Ben' });
+  const { current } = await firstEvent();
+  const press = () => post('/api/host/next', { current: current.name }, asHost());
+  const results = await Promise.all([press(), press()]);
+  assert.deepEqual(results.map((r) => r.status).sort(), [200, 400]);
+  assert.equal((await firstEvent()).current.name, 'Ben');
+});
+
+test('only a host can invite another host', async () => {
+  assert.equal((await fetch(`${base}/api/host/invite`)).status, 403);
+  const invite = await (await fetch(`${base}/api/host/invite`, { headers: asHost() })).json();
+  assert.equal(invite.url, `http://party.test/host#${app.hostKey}`);
+  assert.match(invite.svg, /<svg/);
 });
 
 test('the QR address prefers a real adapter over a VPN', () => {

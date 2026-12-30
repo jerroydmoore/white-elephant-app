@@ -8,9 +8,12 @@ import { Game, GameError } from './game.js';
 const PUBLIC_DIR = new URL('../public/', import.meta.url);
 const PAGES = {
   '/': ['join.html', 'text/html'],
-  '/host': ['host.html', 'text/html'],
+  // Hosts play too, so they get the player page; host.js adds the controls.
+  '/host': ['join.html', 'text/html'],
+  '/spectate': ['spectate.html', 'text/html'],
   '/join.js': ['join.js', 'text/javascript'],
   '/host.js': ['host.js', 'text/javascript'],
+  '/spectate.js': ['spectate.js', 'text/javascript'],
   '/common.js': ['common.js', 'text/javascript'],
   '/styles.css': ['styles.css', 'text/css'],
   '/favicon.svg': ['favicon.svg', 'image/svg+xml'],
@@ -49,10 +52,24 @@ export function createApp({ store, joinUrl }) {
     return given.length === expected.length && timingSafeEqual(given, expected);
   };
 
+  // Several hosts can press the same button at once. Each says whose turn they
+  // were looking at, so the second press can't skip somebody.
+  const checkTurn = ({ current = null }) => {
+    if (current !== (game.view().current?.name ?? null)) {
+      throw new GameError('The turn just changed, so nothing was done. Check who is up now.');
+    }
+  };
+
   const hostActions = {
     start: () => game.start(),
-    next: () => game.next(),
-    back: () => game.back(),
+    next: (body) => {
+      checkTurn(body);
+      game.next();
+    },
+    back: (body) => {
+      checkTurn(body);
+      game.back();
+    },
     reset: () => game.reset(),
     remove: ({ name }) => game.remove(name),
   };
@@ -70,6 +87,11 @@ export function createApp({ store, joinUrl }) {
         const svg = await QRCode.toString(joinUrl(), { type: 'svg', margin: 2 });
         return send(response, 200, svg, 'image/svg+xml');
       }
+      if (pathname === '/api/host/invite') {
+        if (!isHost(request)) return refuse(response);
+        const url = `${joinUrl()}/host#${hostKey}`;
+        return sendJson(response, 200, { url, svg: await QRCode.toString(url, { type: 'svg', margin: 2 }) });
+      }
       if (pathname === '/api/events') return openStream(request, response, searchParams.get('player'));
     }
 
@@ -82,9 +104,7 @@ export function createApp({ store, joinUrl }) {
       }
       const action = pathname.match(/^\/api\/host\/(\w+)$/)?.[1];
       if (action && Object.hasOwn(hostActions, action)) {
-        if (!isHost(request)) {
-          return sendJson(response, 403, { error: 'Open the host link from the terminal to run the game.' });
-        }
+        if (!isHost(request)) return refuse(response);
         hostActions[action](await readJson(request));
         changed();
         return sendJson(response, 200, {});
@@ -92,6 +112,10 @@ export function createApp({ store, joinUrl }) {
     }
 
     return sendJson(response, 404, { error: 'Not found.' });
+  }
+
+  function refuse(response) {
+    return sendJson(response, 403, { error: 'Only hosts can do that. Ask a host to invite you.' });
   }
 
   function openStream(request, response, playerId) {

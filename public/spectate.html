@@ -3,18 +3,18 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>White Elephant: host</title>
+    <title>White Elephant: spectate</title>
     <link rel="icon" href="/favicon.svg" />
     <link rel="stylesheet" href="/styles.css" />
   </head>
-  <body class="host">
+  <body class="spectate">
     <p id="offline" class="offline" role="status" hidden>Connection lost. Trying again…</p>
 
     <aside>
       <h1>White Elephant</h1>
       <div class="qr">
         <img id="qr" alt="QR code to join the game" />
-        <p><strong id="qr-title">Scan to draw your card</strong><span id="join-url"></span></p>
+        <p><strong id="qr-title">Scan to draw your card</strong><a id="join-url"></a></p>
       </div>
       <p class="note" id="qr-note"></p>
       <form id="add" class="add">
@@ -23,6 +23,7 @@
           <input id="add-name" maxlength="24" autocomplete="off" required />
           <button>Add</button>
         </div>
+        <p id="error" class="error" role="alert"></p>
       </form>
     </aside>
 
@@ -37,24 +38,8 @@
       </section>
       <section class="rules"></section>
       <ul id="players" class="players"></ul>
-      <footer>
-        <p id="error" class="error" role="alert"></p>
-        <button id="reset" class="quiet">New game</button>
-        <button id="back">Back</button>
-        <button id="advance" class="primary"></button>
-      </footer>
     </main>
 
-    <dialog id="confirm">
-      <form method="dialog">
-        <h2 id="confirm-title"></h2>
-        <p id="confirm-detail"></p>
-        <menu>
-          <button value="cancel">Cancel</button>
-          <button id="confirm-yes" value="yes" class="primary"></button>
-        </menu>
-      </form>
-    </dialog>
-    <script type="module" src="/host.js"></script>
+    <script type="module" src="/spectate.js"></script>
   </body>
 </html>
