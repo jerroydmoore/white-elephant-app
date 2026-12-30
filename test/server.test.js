@@ -16,9 +16,9 @@ const post = (path, body = {}, headers = {}) =>
   fetch(base + path, { method: 'POST', body: JSON.stringify(body), headers });
 const asHost = () => ({ 'x-host-key': app.hostKey });
 
-async function firstEvent() {
+async function firstEvent(playerId = '') {
   const abort = new AbortController();
-  const response = await fetch(`${base}/api/events`, { signal: abort.signal });
+  const response = await fetch(`${base}/api/events?player=${playerId}`, { signal: abort.signal });
   const { value } = await response.body.getReader().read();
   abort.abort();
   return JSON.parse(new TextDecoder().decode(value).match(/^data: (.*)$/m)[1]);
@@ -39,9 +39,17 @@ test('a guest can join, and is saved and shown on every screen', async () => {
   assert.equal(response.status, 201);
   const { id } = await response.json();
   const state = await firstEvent();
-  assert.equal(state.players[0].id, id);
+  assert.equal(state.players[0].name, 'Ana');
   assert.equal(state.joinUrl, 'http://party.test');
   assert.equal(stored.game.players[0].name, 'Ana');
+
+  // Only Ana's own phone gets Ana's card, and nobody else can learn the id for it.
+  assert.equal(state.me, null);
+  assert.ok(!JSON.stringify(state).includes(id));
+  assert.ok(!JSON.stringify(state).includes('rank'));
+  const own = await firstEvent(id);
+  assert.equal(own.me.ahead, 0);
+  assert.ok(own.me.card.rank);
 });
 
 test('mistakes come back as readable messages', async () => {

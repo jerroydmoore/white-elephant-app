@@ -1,4 +1,4 @@
-import { cardFace, cardName, el, post, watchGame } from './common.js';
+import { cardFace, el, playerList, post, watchGame } from './common.js';
 
 const STORAGE_KEY = 'white-elephant-host';
 const $ = (id) => document.getElementById(id);
@@ -11,7 +11,6 @@ if (location.hash.length > 1) {
 
 let state = null;
 let busy = false;
-let lastCurrent = null;
 
 async function send(path, body) {
   if (busy) return false;
@@ -58,17 +57,15 @@ $('add').addEventListener('submit', async (event) => {
 async function remove(player) {
   const yes = await confirmFirst({
     title: `Remove ${player.name}?`,
-    detail: `They lose the ${cardName(player.card)} and their place in line.`,
+    detail: 'They lose their card and their place in line.',
     yes: 'Remove',
   });
-  if (yes) send('/api/host/remove', { id: player.id });
+  if (yes) send('/api/host/remove', { name: player.name });
 }
 
 function render() {
-  const { players, currentId, phase, joinUrl } = state;
-  const currentIndex = players.findIndex((p) => p.id === currentId);
-  const current = players[currentIndex];
-  const upNext = players[currentIndex + 1];
+  const { players, current, phase, joinUrl } = state;
+  const waiting = players.filter((p) => !p.done && !p.current).length;
 
   if ($('qr').dataset.url !== joinUrl) {
     $('qr').dataset.url = joinUrl;
@@ -84,39 +81,27 @@ function render() {
   $('now-card').replaceChildren(...(current ? [cardFace(current.card, 'medium')] : []));
   if (phase === 'playing') {
     $('now-title').textContent = `${current.name} is up`;
-    $('now-detail').textContent = upNext ? `Next: ${upNext.name}` : 'Last turn';
+    $('now-detail').textContent = waiting ? `${waiting} still to go` : 'Last turn';
   } else if (phase === 'finished') {
     $('now-title').textContent = "That's everyone!";
     $('now-detail').textContent = 'Every card has been played.';
   } else {
     $('now-title').textContent = players.length ? `${players.length} in the game` : 'Waiting for guests';
     $('now-detail').textContent = players.length
-      ? `${players[0].name} goes first`
-      : 'Cards appear here in order as people join.';
+      ? 'Everyone has a secret card. Start when you are ready.'
+      : 'Names appear here as people join.';
   }
 
-  $('order').replaceChildren(
-    ...players.map((player) => {
+  $('players').replaceChildren(
+    ...playerList(players, (player) => {
       const button = el('button', { type: 'button', className: 'remove', title: `Remove ${player.name}` }, '×');
       button.setAttribute('aria-label', `Remove ${player.name}`);
       button.addEventListener('click', () => remove(player));
-      const item = el(
-        'li',
-        { className: player.id === currentId ? 'current' : player.done ? 'done' : '' },
-        cardFace(player.card, 'medium'),
-        el('span', { className: 'name' }, player.name),
-        button,
-      );
-      if (player.id === currentId) item.setAttribute('aria-current', 'step');
-      return item;
+      return [button];
     }),
   );
-  if (currentId !== lastCurrent) {
-    lastCurrent = currentId;
-    $('order').querySelector('.current')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  }
 
-  $('advance').textContent = phase === 'lobby' ? 'Start the game' : upNext ? 'Next turn' : 'Finish';
+  $('advance').textContent = phase === 'lobby' ? 'Start the game' : waiting ? 'Next turn' : 'Finish';
   $('advance').hidden = phase === 'finished';
   $('advance').disabled = !players.length;
   $('back').hidden = phase === 'lobby';

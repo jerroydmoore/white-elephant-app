@@ -1,4 +1,4 @@
-import { cardFace, cardName, el, post, watchGame } from './common.js';
+import { cardFace, cardName, el, playerList, post, watchGame } from './common.js';
 
 const STORAGE_KEY = 'white-elephant-player';
 const $ = (id) => document.getElementById(id);
@@ -19,7 +19,7 @@ $('join').addEventListener('submit', async (event) => {
     $('name').value = '';
     document.activeElement?.blur();
     window.scrollTo(0, 0);
-    render();
+    reconnect();
   } catch (error) {
     $('error').textContent = error.message;
   } finally {
@@ -28,14 +28,15 @@ $('join').addEventListener('submit', async (event) => {
 });
 
 function render() {
-  if (!state) return;
-  const { players, currentId, phase } = state;
-  const index = players.findIndex((p) => p.id === myId);
-  const me = players[index];
+  const { players, current, phase, me } = state;
 
   $('join').hidden = Boolean(me);
   $('mine').hidden = !me;
-  $('order-section').hidden = !me;
+  $('players-section').hidden = !me;
+  const myTurn = Boolean(me) && current?.name === me.name;
+  document.body.classList.toggle('my-turn', myTurn);
+  // On your own turn, the big card at the top already is the current card.
+  $('now').hidden = !me || !current || myTurn;
   if (!me) {
     shownCard = null;
     return;
@@ -45,39 +46,36 @@ function render() {
     shownCard = me.card.position;
     $('my-card').replaceChildren(cardFace(me.card, 'large'));
   }
+  $('status').textContent = statusText(me, myTurn);
+  $('detail').textContent =
+    phase === 'finished' ? 'Everyone has had a turn.' : `${me.name}, you have the ${cardName(me.card)}.`;
+  $('note').hidden = me.done || myTurn;
 
-  const place = `${me.name}, you're number ${index + 1} of ${players.length} with the ${cardName(me.card)}.`;
-  const myTurn = currentId === myId;
-  document.body.classList.toggle('my-turn', myTurn);
-  $('status').textContent = statusText({ index, me, myTurn });
-  $('detail').textContent = phase === 'finished' ? 'Everyone has had a turn.' : place;
-
-  $('order').replaceChildren(
-    ...players.map((player) => {
-      const isCurrent = player.id === currentId;
-      const row = el(
-        'li',
-        { className: [player.done && 'done', isCurrent && 'current', player === me && 'me'].filter(Boolean).join(' ') },
-        cardFace(player.card, 'small'),
-        el('span', { className: 'name' }, player.name),
-      );
-      const tag = [player === me && 'You', isCurrent && 'Up now', player.done && 'Done'].filter(Boolean).join(' · ');
-      if (tag) row.append(el('span', { className: 'tag' }, tag));
-      return row;
+  if (current) {
+    $('now-card').replaceChildren(cardFace(current.card, 'medium'));
+    $('now-title').textContent = `${current.name} is up now`;
+  }
+  $('players').replaceChildren(
+    ...playerList(players, (player) => {
+      const tag = [player.name === me.name && 'You', player.current && 'Up now', player.done && 'Done']
+        .filter(Boolean)
+        .join(' · ');
+      return tag ? [el('span', { className: 'tag' }, tag)] : [];
     }),
   );
 }
 
-function statusText({ index, me, myTurn }) {
+function statusText({ ahead, done }, myTurn) {
   if (myTurn) return "It's your turn!";
-  if (me.done) return "You've had your turn";
-  const ahead = state.players.slice(0, index).filter((p) => !p.done).length;
-  if (state.phase === 'lobby') return ahead === 0 ? 'You go first' : "You're in!";
-  if (ahead === 1) return "You're up next";
-  return `${ahead} people before you`;
+  if (done) return "You've had your turn";
+  if (ahead === 0) return 'You go first';
+  return ahead === 1 ? '1 person ahead of you' : `${ahead} people ahead of you`;
 }
 
-watchGame((next) => {
-  state = next;
-  render();
-});
+const reconnect = watchGame(
+  (next) => {
+    state = next;
+    render();
+  },
+  () => myId,
+);

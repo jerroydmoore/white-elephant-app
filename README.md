@@ -1,7 +1,8 @@
 # White Elephant
 
 Runs the turn order for a white elephant gift exchange. Guests scan a QR code,
-draw a playing card, and see when it's their turn. The card is their place in line.
+draw a playing card, and see how many people are ahead of them. The card is their
+place in line.
 
 ## Run it
 
@@ -14,8 +15,8 @@ npm start
 
 The terminal prints two links:
 
-- **Host screen**: open it on a laptop or TV. It shows the QR code, everyone's
-  cards in order, and the turn controls. The link contains your host key, so don't share it.
+- **Host screen**: open it on a laptop or TV. It shows the QR code, who's up
+  and their card, everyone's names, and the turn controls. The link contains your host key, so don't share it.
 - **Guest link**: what the QR code points to.
 
 Phones must be on the same Wi-Fi as the computer running the app, and the computer
@@ -25,6 +26,9 @@ avoid guest networks that keep devices apart.
 ## How the order works
 
 - Aces go first and kings last. Equal ranks go clubs, diamonds, hearts, spades.
+- The order stays secret. Everyone sees the current player and their card, but
+  other cards are never sent to anyone else's screen, including the host's. Names
+  are listed alphabetically.
 - Each card is dealt once. A second deck opens if the first runs out.
 - The QR code stays up during the game. Anyone who joins late draws a card that's
   still to come, so they never miss their turn.

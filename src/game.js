@@ -42,17 +42,35 @@ export class Game {
     return { phase: this.phase, turn: this.turn, players: this.players };
   }
 
-  /** What every screen sees: players in turn order, with their cards. */
+  /**
+   * What every screen sees. The order is a secret, so this must never hint at
+   * it: names are alphabetical, and the only card shown is the current one.
+   * Player ids stay out too, since an id unlocks that player's own card.
+   */
   view() {
+    const current = this.phase === 'playing' ? this.#at(this.turn) : undefined;
     return {
       phase: this.phase,
-      currentId: this.phase === 'playing' ? this.#at(this.turn)?.id ?? null : null,
-      players: this.#ordered().map(({ id, name, position }) => ({
-        id,
-        name,
-        card: cardAt(position),
-        done: this.phase === 'finished' || (this.phase === 'playing' && position < this.turn),
-      })),
+      current: current ? { name: current.name, card: cardAt(current.position) } : null,
+      players: [...this.players]
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map((player) => ({
+          name: player.name,
+          current: player === current,
+          done: this.#isDone(player),
+        })),
+    };
+  }
+
+  /** What only this player may see: their card and how many people go before them. */
+  viewFor(id) {
+    const me = this.players.find((p) => p.id === id);
+    if (!me) return null;
+    return {
+      name: me.name,
+      card: cardAt(me.position),
+      done: this.#isDone(me),
+      ahead: this.players.filter((p) => p.position < me.position && !this.#isDone(p)).length,
     };
   }
 
@@ -108,8 +126,9 @@ export class Game {
     }
   }
 
-  remove(id) {
-    const player = this.players.find((p) => p.id === id);
+  /** By name, which is unique, because ids are private to each player. */
+  remove(name) {
+    const player = this.players.find((p) => p.name === name);
     if (!player) throw new GameError('That person has already been removed.');
     if (this.phase === 'playing' && player.position === this.turn) this.next();
     this.players = this.players.filter((p) => p !== player);
@@ -119,6 +138,10 @@ export class Game {
     this.phase = 'lobby';
     this.turn = null;
     this.players = [];
+  }
+
+  #isDone({ position }) {
+    return this.phase === 'finished' || (this.phase === 'playing' && position < this.turn);
   }
 
   #ordered() {

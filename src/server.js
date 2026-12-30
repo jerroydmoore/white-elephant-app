@@ -26,15 +26,17 @@ export function createApp({ store, joinUrl }) {
   const saved = store.load();
   const game = new Game(saved.game);
   const hostKey = saved.hostKey ?? randomBytes(9).toString('base64url');
-  const screens = new Set();
+  const screens = new Map(); // open response -> the player id it belongs to, if any
 
   const save = () => store.save({ hostKey, game });
   save();
 
-  const snapshot = () => ({ ...game.view(), joinUrl: joinUrl() });
+  const messageFor = (playerId) => {
+    const state = { ...game.view(), me: game.viewFor(playerId), joinUrl: joinUrl() };
+    return `data: ${JSON.stringify(state)}\n\n`;
+  };
   const broadcast = () => {
-    const message = `data: ${JSON.stringify(snapshot())}\n\n`;
-    for (const screen of screens) screen.write(message);
+    for (const [screen, playerId] of screens) screen.write(messageFor(playerId));
   };
   const changed = () => {
     save();
@@ -52,11 +54,11 @@ export function createApp({ store, joinUrl }) {
     next: () => game.next(),
     back: () => game.back(),
     reset: () => game.reset(),
-    remove: ({ id }) => game.remove(id),
+    remove: ({ name }) => game.remove(name),
   };
 
   async function handle(request, response) {
-    const { pathname } = new URL(request.url, 'http://localhost');
+    const { pathname, searchParams } = new URL(request.url, 'http://localhost');
 
     if (request.method === 'GET') {
       if (PAGES[pathname]) {
@@ -68,7 +70,7 @@ export function createApp({ store, joinUrl }) {
         const svg = await QRCode.toString(joinUrl(), { type: 'svg', margin: 2 });
         return send(response, 200, svg, 'image/svg+xml');
       }
-      if (pathname === '/api/events') return openStream(request, response);
+      if (pathname === '/api/events') return openStream(request, response, searchParams.get('player'));
     }
 
     if (request.method === 'POST') {
@@ -92,15 +94,15 @@ export function createApp({ store, joinUrl }) {
     return sendJson(response, 404, { error: 'Not found.' });
   }
 
-  function openStream(request, response) {
+  function openStream(request, response, playerId) {
     response.writeHead(200, {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-store',
       'X-Accel-Buffering': 'no',
     });
-    response.write(`retry: 2000\ndata: ${JSON.stringify(snapshot())}\n\n`);
+    response.write(`retry: 2000\n${messageFor(playerId)}`);
     const heartbeat = setInterval(() => response.write(': still here\n\n'), HEARTBEAT_MS);
-    screens.add(response);
+    screens.set(response, playerId);
     request.on('close', () => {
       clearInterval(heartbeat);
       screens.delete(response);

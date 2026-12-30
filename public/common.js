@@ -49,13 +49,31 @@ export async function post(path, body = {}, headers = {}) {
   return result;
 }
 
-/** Calls onState with every update, reconnecting after sleep or lost Wi-Fi. */
-export function watchGame(onState) {
+/** The list of names, in no meaningful order. extras(player) can add nodes to a row. */
+export function playerList(players, extras = () => []) {
+  return players.map((player) => {
+    const item = el(
+      'li',
+      { className: player.current ? 'current' : player.done ? 'done' : '' },
+      el('span', { className: 'name' }, player.name),
+      ...extras(player),
+    );
+    if (player.current) item.setAttribute('aria-current', 'true');
+    return item;
+  });
+}
+
+/**
+ * Calls onState with every update, reconnecting after sleep or lost Wi-Fi.
+ * playerId() says whose private card to include. Returns a function that
+ * reconnects, for when that changes.
+ */
+export function watchGame(onState, playerId = () => null) {
   const offline = document.querySelector('#offline');
   let source;
   const connect = () => {
     source?.close();
-    source = new EventSource('/api/events');
+    source = new EventSource(`/api/events?player=${encodeURIComponent(playerId() ?? '')}`);
     source.onmessage = ({ data }) => {
       offline.hidden = true;
       onState(JSON.parse(data));
@@ -72,4 +90,5 @@ export function watchGame(onState) {
   setInterval(() => {
     if (source.readyState === EventSource.CLOSED) connect();
   }, 3000);
+  return connect;
 }

@@ -24,12 +24,17 @@
         <div id="my-card"></div>
         <h1 id="status" aria-live="polite"></h1>
         <p id="detail"></p>
+        <p id="note" class="note">This can go up if more people join. Your card won't change.</p>
       </section>
 
-      <section id="order-section" hidden>
-        <h2>The order</h2>
-        <ol id="order" class="order"></ol>
-        <p class="note">New people may slot in as they join. Your card won't change.</p>
+      <section id="now" class="now" hidden>
+        <div id="now-card"></div>
+        <h2 id="now-title"></h2>
+      </section>
+
+      <section id="players-section" hidden>
+        <h2>Who's playing</h2>
+        <ul id="players" class="players"></ul>
       </section>
     </main>
     <script type="module" src="/join.js"></script>

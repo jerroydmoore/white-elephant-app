@@ -2,11 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Game, GameError, cardAt } from '../src/game.js';
 
-const names = (game) => game.view().players.map((p) => p.name);
-const current = (game) => {
-  const { currentId, players } = game.view();
-  return players.find((p) => p.id === currentId)?.name;
-};
+const current = (game) => game.view().current?.name;
 /** A game with known cards, e.g. { Ana: 0, Ben: 10 }. */
 const withCards = (cards, rest = {}) =>
   new Game({
@@ -22,7 +18,48 @@ test('cards run ace to king, then by suit, then on to the next deck', () => {
 });
 
 test('the order follows the cards, not when people joined', () => {
-  assert.deepEqual(names(withCards({ Ana: 30, Ben: 2, Cy: 11 })), ['Ben', 'Cy', 'Ana']);
+  const game = withCards({ Ana: 30, Ben: 2, Cy: 11 });
+  game.start();
+  const played = [];
+  while (game.phase === 'playing') {
+    played.push(current(game));
+    game.next();
+  }
+  assert.deepEqual(played, ['Ben', 'Cy', 'Ana']);
+});
+
+test('the shared view gives away only the current card, never the order', () => {
+  const game = withCards({ Cy: 11, Ana: 30, Ben: 2 });
+  assert.deepEqual(game.view(), {
+    phase: 'lobby',
+    current: null,
+    players: ['Ana', 'Ben', 'Cy'].map((name) => ({ name, current: false, done: false })),
+  });
+  game.start();
+  game.next();
+  assert.deepEqual(game.view(), {
+    phase: 'playing',
+    current: { name: 'Cy', card: cardAt(11) },
+    players: [
+      { name: 'Ana', current: false, done: false },
+      { name: 'Ben', current: false, done: true },
+      { name: 'Cy', current: true, done: false },
+    ],
+  });
+});
+
+test('players see their own card and how many people are ahead', () => {
+  const game = withCards({ Ana: 30, Ben: 2, Cy: 11 });
+  const ahead = () => game.viewFor('Ana').ahead;
+  assert.deepEqual(game.viewFor('Ana'), { name: 'Ana', card: cardAt(30), done: false, ahead: 2 });
+  game.start();
+  assert.equal(ahead(), 2);
+  game.next();
+  assert.equal(ahead(), 1);
+  game.next();
+  assert.equal(ahead(), 0);
+  assert.equal(game.viewFor('Ben').done, true);
+  assert.equal(game.viewFor('nobody'), null);
 });
 
 test('nobody shares a card, and a second deck opens after 52 people', () => {
