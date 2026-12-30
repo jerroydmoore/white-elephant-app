@@ -34,6 +34,13 @@ test('pages, assets and the QR code are served', async () => {
   assert.equal((await fetch(`${base}/../package.json`)).status, 404);
 });
 
+test('pages only use relative links, so the app works under a sub-path', async () => {
+  for (const path of ['/', '/host', '/spectate', '/join.js', '/host.js', '/turn.js', '/spectate.js', '/common.js']) {
+    const text = await (await fetch(base + path)).text();
+    assert.doesNotMatch(text, /(href|src)="\/|['"`]\/(api|qr|host|spectate)\b(?!'\))/, path);
+  }
+});
+
 test('a guest can join, and is saved and shown on every screen', async () => {
   const response = await post('/api/join', { name: 'Ana' });
   assert.equal(response.status, 201);

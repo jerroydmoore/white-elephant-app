@@ -15,7 +15,7 @@ $('join').addEventListener('submit', async (event) => {
   button.disabled = true;
   $('error').textContent = '';
   try {
-    const { id } = await post('/api/join', { name: $('name').value });
+    const { id } = await post('api/join', { name: $('name').value });
     myId = id;
     localStorage.setItem(STORAGE_KEY, id);
     $('name').value = '';

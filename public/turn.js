@@ -59,10 +59,10 @@ function submitWith(kind, details) {
     if (sending) return;
     sending = true;
     $(`${kind}-error`).textContent = '';
-    const headers = location.pathname === '/host' ? { 'X-Host-Key': localStorage.getItem(HOST_KEY) ?? '' } : {};
+    const headers = location.pathname.endsWith('/host') ? { 'X-Host-Key': localStorage.getItem(HOST_KEY) ?? '' } : {};
     try {
       await post(
-        `/api/turn/${kind}`,
+        `api/turn/${kind}`,
         { current: turnOf, final: isFinal, player: localStorage.getItem(PLAYER_KEY), ...details(new FormData(event.target)) },
         headers,
       );

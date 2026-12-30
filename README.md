@@ -79,6 +79,18 @@ left off. **New game**, under **Host tools**, clears it.
 | `PUBLIC_URL` | your computer's Wi-Fi address | Address for the QR code, if you host it online |
 | `DATA_FILE`  | `data/game.json`      | Where the game is saved                          |
 
+## Hosting it online
+
+```bash
+docker build -t white-elephant .
+docker run -p 3000:3000 -v white-elephant:/data -e PUBLIC_URL=https://example.com/party white-elephant
+```
+
+The game is saved in `/data`, and the host link is printed in the container's log. To
+serve the app under a sub-path, have the proxy strip the prefix and redirect the bare
+path to one ending in a slash (`/party` to `/party/`), because the pages use relative
+links. Anyone with the address can join, so share it only with your guests.
+
 ## Development
 
 ```bash

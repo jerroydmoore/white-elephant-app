@@ -58,6 +58,7 @@ export function cardFace(card, size = '') {
   return face;
 }
 
+// Paths are relative ("api/join"), so the app also works under a sub-path.
 export function post(path, body = {}, headers = {}) {
   return request(path, {
     method: 'POST',
@@ -92,7 +93,7 @@ export function watchGame(onState, playerId = () => null) {
   let source;
   const connect = () => {
     source?.close();
-    source = new EventSource(`/api/events?player=${encodeURIComponent(playerId() ?? '')}`);
+    source = new EventSource(`api/events?player=${encodeURIComponent(playerId() ?? '')}`);
     source.onmessage = ({ data }) => {
       offline.hidden = true;
       onState(JSON.parse(data));

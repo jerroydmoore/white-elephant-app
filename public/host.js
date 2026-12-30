@@ -3,7 +3,7 @@ import { el, post, request } from './common.js';
 // Host mode: the ordinary player page, opened at /host, with controls for running the turns.
 const STORAGE_KEY = 'white-elephant-host';
 const $ = (id) => document.getElementById(id);
-const hosting = location.pathname === '/host';
+const hosting = location.pathname.endsWith('/host');
 
 let state = null;
 let busy = false;
@@ -31,7 +31,7 @@ async function attempt(action) {
   }
 }
 
-const send = (action, body) => attempt(() => post(`/api/host/${action}`, body, hostHeaders()));
+const send = (action, body) => attempt(() => post(`api/host/${action}`, body, hostHeaders()));
 
 function confirmFirst({ title, detail, yes }) {
   const dialog = $('confirm');
@@ -65,7 +65,7 @@ if (hosting) {
     event.preventDefault();
     $('add-error').textContent = '';
     try {
-      await post('/api/join', { name: $('add-name').value });
+      await post('api/join', { name: $('add-name').value });
       $('add-name').value = '';
     } catch (error) {
       $('add-error').textContent = error.message;
@@ -81,7 +81,7 @@ if (hosting) {
   });
   $('invite').addEventListener('click', () =>
     attempt(async () => {
-      const { svg } = await request('/api/host/invite', { headers: hostHeaders() });
+      const { svg } = await request('api/host/invite', { headers: hostHeaders() });
       $('invite-qr').src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
       $('invite-dialog').showModal();
     }),

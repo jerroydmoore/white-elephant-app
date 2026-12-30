@@ -8,7 +8,7 @@ $('add').addEventListener('submit', async (event) => {
   button.disabled = true;
   $('error').textContent = '';
   try {
-    await post('/api/join', { name: $('add-name').value });
+    await post('api/join', { name: $('add-name').value });
     $('add-name').value = '';
   } catch (error) {
     $('error').textContent = error.message;
@@ -22,7 +22,7 @@ function render({ players, gifts, current, robbed, next, final, finalNext, phase
 
   if ($('qr').dataset.url !== joinUrl) {
     $('qr').dataset.url = joinUrl;
-    $('qr').src = `/qr.svg?for=${encodeURIComponent(joinUrl)}`;
+    $('qr').src = `qr.svg?for=${encodeURIComponent(joinUrl)}`;
     $('join-url').href = joinUrl;
     $('join-url').textContent = joinUrl.replace(/^https?:\/\//, '');
   }

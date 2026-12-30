@@ -18,6 +18,10 @@ server.on('error', (error) => {
   process.exit(1);
 });
 
+// Every change is already on disk, so there's nothing to finish first. Without
+// this, `docker stop` would wait 10 seconds and then kill the app.
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(0));
+
 server.listen(port, () => {
   const base = joinUrl();
   console.log(`
