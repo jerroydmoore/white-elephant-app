@@ -1,4 +1,4 @@
-import { cardFace, cardName, post, watchGame } from './common.js';
+import { cardFace, cardName, giftItems, post, watchGame } from './common.js';
 import { renderHost } from './host.js';
 import { renderTurn } from './turn.js';
 
@@ -30,7 +30,10 @@ $('join').addEventListener('submit', async (event) => {
 });
 
 function render() {
-  const { current, phase, me, robbed } = state;
+  const { current, phase, me, robbed, gifts } = state;
+
+  $('gifts-section').hidden = !gifts.length;
+  $('gifts').replaceChildren(...giftItems(gifts));
 
   $('join').hidden = Boolean(me);
   $('mine').hidden = !me;
@@ -38,7 +41,7 @@ function render() {
   document.body.classList.toggle('my-turn', myTurn);
   $('my-turn').hidden = !myTurn;
   $('rules').hidden = myTurn;
-  $('robbed').textContent = robbed ? `${robbed.by} stole your ${robbed.gift}, so you go again.` : '';
+  $('robbed').textContent = robbed ? `${robbed.by} stole your ${robbed.gift}, so you go again. You can't steal it straight back.` : '';
   // On your own turn, the big card at the top already is the current card.
   $('now').hidden = !me || !current || myTurn;
   if (!me) {

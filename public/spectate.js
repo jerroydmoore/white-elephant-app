@@ -1,4 +1,4 @@
-import { cardFace, el, post, stealCount, watchGame } from './common.js';
+import { cardFace, el, giftItems, post, watchGame } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -46,18 +46,28 @@ function render({ players, gifts, current, robbed, next, phase, joinUrl }) {
 
   // Players until the game starts, then the gifts and who has them.
   $('list').replaceChildren(
-    ...(phase === 'lobby'
-      ? players.map(({ name }) => el('li', {}, name))
-      : gifts.map((gift) =>
-          el(
-            'li',
-            { className: gift.steals >= 2 ? 'locked' : '' },
-            el('strong', {}, `${gift.name} (${gift.holder})`),
-            el('small', {}, stealCount(gift)),
-          ),
-        )),
+    ...(phase === 'lobby' ? players.map(({ name }) => el('li', {}, name)) : giftItems(gifts)),
   );
   if (phase !== 'lobby' && !gifts.length) $('list').append(el('li', {}, 'No gifts opened yet.'));
+  fitList();
 }
+
+// Nobody can scroll a TV, so use the largest text that shows the whole list.
+// Column widths are in ems, so smaller text also makes room for more columns.
+const LARGEST = 34;
+const SMALLEST = 10;
+const pageScrolls = window.matchMedia('(max-width: 800px)');
+function fitList() {
+  const list = $('list');
+  if (pageScrolls.matches) {
+    list.style.fontSize = '';
+    return;
+  }
+  for (let size = LARGEST; size >= SMALLEST; size -= 1) {
+    list.style.fontSize = `${size}px`;
+    if (list.scrollHeight <= list.clientHeight) return;
+  }
+}
+new ResizeObserver(fitList).observe($('list'));
 
 watchGame(render);

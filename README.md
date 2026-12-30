@@ -34,7 +34,7 @@ avoid guest networks that keep devices apart.
 Every screen always shows these. To change them, edit `RULES` in `public/common.js`.
 
 - On your turn, open a new gift or steal one from someone else.
-- If your gift is stolen, you go next.
+- If your gift is stolen, you go next, but you can't steal it straight back.
 - A gift can only be stolen twice.
 
 ## Taking a turn
@@ -47,8 +47,9 @@ After a steal, the person who lost their gift goes next, and then the order carr
 Gifts that have been stolen twice aren't offered. **Back** undoes the last step, gifts
 included. Removing a player also removes any gift they hold, and clears the undo steps.
 
-The spectate screen lists the players until the game starts, then the gifts, who has
-them, and how often each has been stolen.
+The spectate screen lists the players until the game starts, then the gifts and who has
+them. The text resizes so the whole list fits without scrolling. Players see the gifts
+under the rules. Each 🔥 marks a steal, and gifts stolen twice are grayed out.
 
 ## How the order works
 

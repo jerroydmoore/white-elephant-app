@@ -76,7 +76,7 @@ test('the shared view gives away only the current card and who is next', () => {
     players: players('Cy', ['Ben']),
   });
   assert.deepEqual(gifts.map(({ id, ...gift }) => gift), [
-    { name: 'Mug', holder: 'Ben', steals: 0, canSteal: true },
+    { name: 'Mug', holder: 'Ben', steals: 0, locked: false, canSteal: true },
   ]);
 });
 
@@ -120,12 +120,30 @@ test('a gift can only be stolen twice', () => {
   const game = started({ Ana: 1, Ben: 2, Cy: 3 });
   game.open('Mug');
   steal(game, 'Mug');
+  game.open('Socks');
   steal(game, 'Mug');
   assert.equal(current(game), 'Ben');
   assert.equal(game.view().gifts[0].canSteal, false);
+  assert.equal(game.view().gifts[0].locked, true);
   assert.throws(() => steal(game, 'Mug'), /stolen twice/);
   assert.equal(current(game), 'Ben');
   assert.equal(game.gifts[0].steals, 2);
+});
+
+test('someone who was just robbed cannot take the same gift straight back', () => {
+  const game = started({ Ana: 1, Ben: 2, Cy: 3 });
+  const canSteal = (name) => game.view().gifts.find((g) => g.name === name).canSteal;
+  game.open('Mug');
+  game.open('Socks');
+  steal(game, 'Mug'); // Cy robs Ana
+  assert.equal(canSteal('Mug'), false);
+  assert.equal(game.view().gifts[0].locked, false);
+  assert.throws(() => steal(game, 'Mug'), /straight back/);
+  steal(game, 'Socks'); // Ana robs Ben instead, and Ben may still take the Mug
+  assert.equal(canSteal('Mug'), true);
+  assert.equal(canSteal('Socks'), false);
+  steal(game, 'Mug');
+  assert.deepEqual(holders(game), { Mug: 'Ben', Socks: 'Ana' });
 });
 
 test('gifts need a name, and turns need a game in progress', () => {

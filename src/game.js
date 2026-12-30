@@ -31,8 +31,9 @@ export function cardAt(position) {
  * turn:    position of the card being played (or last played once finished);
  *          null in the lobby. Every new card is drawn from after this point, so
  *          someone who arrives mid-game always still gets a turn.
- * robbed:  { id, by, gift } when somebody's gift was just stolen. They go again
- *          straight away, before the order moves on to the next card.
+ * robbed:  { id, by, gift, giftId } when somebody's gift was just stolen. They go
+ *          again straight away, before the order moves on to the next card, but
+ *          can't take that same gift straight back.
  * gifts:   { id, name, holderId, steals }, in the order they were opened.
  * history: what back() returns to, one entry per start, open or steal.
  */
@@ -75,12 +76,13 @@ export class Game {
       current: current ? { name: current.name, card: cardAt(current.position) } : null,
       robbed: this.robbed && { by: this.robbed.by, gift: this.robbed.gift },
       canGoBack: this.history.length > 0,
-      gifts: this.gifts.map(({ id, name, holderId, steals }) => ({
-        id,
-        name,
-        holder: nameOf(holderId),
-        steals,
-        canSteal: steals < MAX_STEALS && holderId !== current?.id,
+      gifts: this.gifts.map((gift) => ({
+        id: gift.id,
+        name: gift.name,
+        holder: nameOf(gift.holderId),
+        steals: gift.steals,
+        locked: gift.steals >= MAX_STEALS, // for good
+        canSteal: Boolean(current) && !this.#whyNotSteal(gift), // by whoever is up now
       })),
       players: [...this.players]
         .sort((a, b) => a.name.localeCompare(b.name))
@@ -159,12 +161,10 @@ export class Game {
     const player = this.#requireCurrent();
     const gift = this.gifts.find((g) => g.id === giftId);
     if (!gift) throw new GameError('Choose a gift to steal.');
-    if (gift.holderId === player.id) throw new GameError(`${player.name} already has that gift.`);
-    if (gift.steals >= MAX_STEALS) {
-      throw new GameError(`The ${gift.name} has been stolen twice, so it stays put.`);
-    }
+    const problem = this.#whyNotSteal(gift);
+    if (problem) throw new GameError(problem);
     this.#remember();
-    this.robbed = { id: gift.holderId, by: player.name, gift: gift.name };
+    this.robbed = { id: gift.holderId, by: player.name, gift: gift.name, giftId: gift.id };
     gift.holderId = player.id;
     gift.steals += 1;
   }
@@ -189,6 +189,15 @@ export class Game {
 
   reset() {
     Object.assign(this, new Game({}, this.random));
+  }
+
+  /** Why the current player can't steal this gift, or null if they can. */
+  #whyNotSteal(gift) {
+    const { name, id } = this.current;
+    if (gift.steals >= MAX_STEALS) return `${gift.name} has been stolen twice, so it stays put.`;
+    if (gift.holderId === id) return `${name} already has that gift.`;
+    if (gift.id === this.robbed?.giftId) return `${name} just lost that gift, so they can't steal it straight back.`;
+    return null;
   }
 
   #requireCurrent() {

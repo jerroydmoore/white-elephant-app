@@ -6,10 +6,11 @@ const SUITS = {
 };
 const RANK_NAMES = { A: 'Ace', J: 'Jack', Q: 'Queen', K: 'King' };
 
+const STEAL_MARK = '🔥';
 const RULES = [
   'On your turn, open a new gift or steal one from someone else.',
-  'If your gift is stolen, you go next.',
-  'A gift can only be stolen twice. After that, it stays put.',
+  "If your gift is stolen, you go next, but you can't steal it straight back.",
+  `A gift can only be stolen twice. Each ${STEAL_MARK} marks a steal.`,
 ];
 
 /** el('p', { className: 'x' }, 'text', child) builds a DOM node; text is never parsed as HTML. */
@@ -19,9 +20,21 @@ export function el(tag, props = {}, ...children) {
   return node;
 }
 
-export function stealCount({ steals }) {
-  if (!steals) return 'Not stolen yet';
-  return steals === 1 ? 'Stolen once' : 'Stolen twice, stays put';
+/** "🔥 Coffee Mug (Jared)", with one mark per steal. */
+export function giftLabel({ name, holder, steals }) {
+  const label = el('span', { className: 'gift' });
+  if (steals) {
+    const marks = el('span', { className: 'steals' }, STEAL_MARK.repeat(steals));
+    marks.setAttribute('role', 'img');
+    marks.setAttribute('aria-label', steals === 1 ? 'Stolen once:' : 'Stolen twice:');
+    label.append(marks);
+  }
+  label.append(el('strong', {}, name), ` (${holder})`);
+  return label;
+}
+
+export function giftItems(gifts) {
+  return gifts.map((gift) => el('li', { className: gift.locked ? 'locked' : '' }, giftLabel(gift)));
 }
 
 export function cardName({ rank, suit, deck }) {

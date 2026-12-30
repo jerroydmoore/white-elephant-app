@@ -1,4 +1,4 @@
-import { el, post, stealCount } from './common.js';
+import { el, giftLabel, post } from './common.js';
 
 // Recording a turn, shared by the current player's screen and the host bar.
 // Clicking either [data-turn] button opens a dialog; the server then moves the game on.
@@ -42,12 +42,7 @@ function listGifts() {
         'label',
         {},
         el('input', { type: 'radio', name: 'gift', value: gift.id, required: true }),
-        el(
-          'span',
-          {},
-          el('strong', {}, `${gift.name} (${gift.holder})`),
-          el('small', {}, stealCount(gift)),
-        ),
+        giftLabel(gift),
       ),
     ),
   );
