@@ -64,7 +64,7 @@ async function remove(player) {
 }
 
 function render() {
-  const { players, current, phase, joinUrl } = state;
+  const { players, current, next, phase, joinUrl } = state;
   const waiting = players.filter((p) => !p.done && !p.current).length;
 
   if ($('qr').dataset.url !== joinUrl) {
@@ -79,6 +79,7 @@ function render() {
       : "It's not too late. You'll get a card that's still to come.";
 
   $('now-card').replaceChildren(...(current ? [cardFace(current.card, 'medium')] : []));
+  $('now-next').textContent = next ? `Next up: ${next}. Get ready!` : '';
   if (phase === 'playing') {
     $('now-title').textContent = `${current.name} is up`;
     $('now-detail').textContent = waiting ? `${waiting} still to go` : 'Last turn';

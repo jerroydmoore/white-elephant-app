@@ -44,13 +44,15 @@ export class Game {
 
   /**
    * What every screen sees. The order is a secret, so this must never hint at
-   * it: names are alphabetical, and the only card shown is the current one.
+   * it beyond who is up next: names are alphabetical, and the only card shown is
+   * the current one.
    * Player ids stay out too, since an id unlocks that player's own card.
    */
   view() {
     const current = this.phase === 'playing' ? this.#at(this.turn) : undefined;
     return {
       phase: this.phase,
+      next: current ? this.#upcoming()?.name ?? null : null,
       current: current ? { name: current.name, card: cardAt(current.position) } : null,
       players: [...this.players]
         .sort((a, b) => a.name.localeCompare(b.name))
@@ -104,7 +106,7 @@ export class Game {
 
   next() {
     if (this.phase !== 'playing') throw new GameError("The game isn't being played right now.");
-    const upcoming = this.#ordered().find((p) => p.position > this.turn);
+    const upcoming = this.#upcoming();
     if (upcoming) this.turn = upcoming.position;
     else this.phase = 'finished';
   }
@@ -146,6 +148,10 @@ export class Game {
 
   #ordered() {
     return [...this.players].sort((a, b) => a.position - b.position);
+  }
+
+  #upcoming() {
+    return this.#ordered().find((p) => p.position > this.turn);
   }
 
   #at(position) {

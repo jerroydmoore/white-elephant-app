@@ -28,10 +28,11 @@ test('the order follows the cards, not when people joined', () => {
   assert.deepEqual(played, ['Ben', 'Cy', 'Ana']);
 });
 
-test('the shared view gives away only the current card, never the order', () => {
+test('the shared view gives away only the current card and who is next', () => {
   const game = withCards({ Cy: 11, Ana: 30, Ben: 2 });
   assert.deepEqual(game.view(), {
     phase: 'lobby',
+    next: null,
     current: null,
     players: ['Ana', 'Ben', 'Cy'].map((name) => ({ name, current: false, done: false })),
   });
@@ -39,6 +40,7 @@ test('the shared view gives away only the current card, never the order', () => 
   game.next();
   assert.deepEqual(game.view(), {
     phase: 'playing',
+    next: 'Ana',
     current: { name: 'Cy', card: cardAt(11) },
     players: [
       { name: 'Ana', current: false, done: false },
@@ -46,6 +48,8 @@ test('the shared view gives away only the current card, never the order', () => 
       { name: 'Cy', current: true, done: false },
     ],
   });
+  game.next();
+  assert.equal(game.view().next, null);
 });
 
 test('players see their own card and how many people are ahead', () => {

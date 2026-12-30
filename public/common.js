@@ -6,6 +6,11 @@ const SUITS = {
 };
 const RANK_NAMES = { A: 'Ace', J: 'Jack', Q: 'Queen', K: 'King' };
 
+const RULES = [
+  'On your turn, open a new gift or steal one from someone else.',
+  'A gift can only be stolen twice. After that, it stays put.',
+];
+
 /** el('p', { className: 'x' }, 'text', child) builds a DOM node; text is never parsed as HTML. */
 export function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -47,6 +52,10 @@ export async function post(path, body = {}, headers = {}) {
   const result = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(result.error ?? 'Something went wrong. Try again.');
   return result;
+}
+
+for (const section of document.querySelectorAll('.rules')) {
+  section.append(el('h2', {}, 'The rules'), el('ul', {}, ...RULES.map((rule) => el('li', {}, rule))));
 }
 
 /** The list of names, in no meaningful order. extras(player) can add nodes to a row. */

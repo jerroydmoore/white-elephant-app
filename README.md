@@ -16,17 +16,24 @@ npm start
 The terminal prints two links:
 
 - **Host screen**: open it on a laptop or TV. It shows the QR code, who's up
-  and their card, everyone's names, and the turn controls. The link contains your host key, so don't share it.
+  and their card, who's next, the rules, everyone's names, and the turn controls. The link contains your host key, so don't share it.
 - **Guest link**: what the QR code points to.
 
 Phones must be on the same Wi-Fi as the computer running the app, and the computer
 has to stay awake. If phones can't connect, allow Node through the firewall, and
 avoid guest networks that keep devices apart.
 
+## The rules
+
+Both screens always show these. To change them, edit `RULES` in `public/common.js`.
+
+- On your turn, open a new gift or steal one from someone else.
+- A gift can only be stolen twice.
+
 ## How the order works
 
 - Aces go first and kings last. Equal ranks go clubs, diamonds, hearts, spades.
-- The order stays secret. Everyone sees the current player and their card, but
+- The order stays secret, apart from the host screen naming who's next. Everyone sees the current player and their card, but
   other cards are never sent to anyone else's screen, including the host's. Names
   are listed alphabetically.
 - Each card is dealt once. A second deck opens if the first runs out.
