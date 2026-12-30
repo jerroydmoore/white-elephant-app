@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { lanAddress } from '../src/network.js';
+import { createApp } from '../src/server.js';
+
+let stored = {};
+const app = createApp({
+  store: { load: () => stored, save: (data) => { stored = JSON.parse(JSON.stringify(data)); } },
+  joinUrl: () => 'http://party.test',
+});
+await new Promise((resolve) => { app.server.listen(0, '127.0.0.1', resolve); });
+app.server.unref();
+const base = `http://127.0.0.1:${app.server.address().port}`;
+
+const post = (path, body = {}, headers = {}) =>
+  fetch(base + path, { method: 'POST', body: JSON.stringify(body), headers });
+const asHost = () => ({ 'x-host-key': app.hostKey });
+
+async function firstEvent() {
+  const abort = new AbortController();
+  const response = await fetch(`${base}/api/events`, { signal: abort.signal });
+  const { value } = await response.body.getReader().read();
+  abort.abort();
+  return JSON.parse(new TextDecoder().decode(value).match(/^data: (.*)$/m)[1]);
+}
+
+test('pages, assets and the QR code are served', async () => {
+  for (const path of ['/', '/host', '/join.js', '/host.js', '/common.js', '/styles.css', '/favicon.svg']) {
+    assert.equal((await fetch(base + path)).status, 200, path);
+  }
+  const qr = await fetch(`${base}/qr.svg`);
+  assert.match(qr.headers.get('content-type'), /svg/);
+  assert.match(await qr.text(), /<svg/);
+  assert.equal((await fetch(`${base}/../package.json`)).status, 404);
+});
+
+test('a guest can join, and is saved and shown on every screen', async () => {
+  const response = await post('/api/join', { name: 'Ana' });
+  assert.equal(response.status, 201);
+  const { id } = await response.json();
+  const state = await firstEvent();
+  assert.equal(state.players[0].id, id);
+  assert.equal(state.joinUrl, 'http://party.test');
+  assert.equal(stored.game.players[0].name, 'Ana');
+});
+
+test('mistakes come back as readable messages', async () => {
+  const duplicate = await post('/api/join', { name: 'ana' });
+  assert.equal(duplicate.status, 400);
+  assert.match((await duplicate.json()).error, /already/);
+  const garbage = await fetch(`${base}/api/join`, { method: 'POST', body: 'nope' });
+  assert.equal(garbage.status, 400);
+});
+
+test('only the host can run the game, and screens never see the key', async () => {
+  assert.equal((await post('/api/host/start')).status, 403);
+  assert.equal((await post('/api/host/start', {}, { 'x-host-key': 'wrong' })).status, 403);
+  assert.equal((await post('/api/host/start', {}, asHost())).status, 200);
+  const state = await firstEvent();
+  assert.equal(state.phase, 'playing');
+  assert.ok(!JSON.stringify(state).includes(app.hostKey));
+});
+
+test('the QR address prefers a real adapter over a VPN', () => {
+  const entry = (address) => [{ family: 'IPv4', internal: false, address }];
+  assert.equal(lanAddress({ utun3: entry('10.8.0.2'), en0: entry('192.168.1.5') }), '192.168.1.5');
+  assert.equal(lanAddress({ lo0: [{ family: 'IPv4', internal: true, address: '127.0.0.1' }] }), null);
+});

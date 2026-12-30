@@ -1,0 +1,151 @@
+import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { fileURLToPath } from 'node:url';
+import QRCode from 'qrcode';
+import { Game, GameError } from './game.js';
+
+const PUBLIC_DIR = new URL('../public/', import.meta.url);
+const PAGES = {
+  '/': ['join.html', 'text/html'],
+  '/host': ['host.html', 'text/html'],
+  '/join.js': ['join.js', 'text/javascript'],
+  '/host.js': ['host.js', 'text/javascript'],
+  '/common.js': ['common.js', 'text/javascript'],
+  '/styles.css': ['styles.css', 'text/css'],
+  '/favicon.svg': ['favicon.svg', 'image/svg+xml'],
+};
+const MAX_BODY_BYTES = 4096;
+const HEARTBEAT_MS = 20_000;
+
+/**
+ * @param store    { load, save }, see store.js
+ * @param joinUrl  () => string, the address guests should open
+ */
+export function createApp({ store, joinUrl }) {
+  const saved = store.load();
+  const game = new Game(saved.game);
+  const hostKey = saved.hostKey ?? randomBytes(9).toString('base64url');
+  const screens = new Set();
+
+  const save = () => store.save({ hostKey, game });
+  save();
+
+  const snapshot = () => ({ ...game.view(), joinUrl: joinUrl() });
+  const broadcast = () => {
+    const message = `data: ${JSON.stringify(snapshot())}\n\n`;
+    for (const screen of screens) screen.write(message);
+  };
+  const changed = () => {
+    save();
+    broadcast();
+  };
+
+  const isHost = (request) => {
+    const given = Buffer.from(String(request.headers['x-host-key'] ?? ''));
+    const expected = Buffer.from(hostKey);
+    return given.length === expected.length && timingSafeEqual(given, expected);
+  };
+
+  const hostActions = {
+    start: () => game.start(),
+    next: () => game.next(),
+    back: () => game.back(),
+    reset: () => game.reset(),
+    remove: ({ id }) => game.remove(id),
+  };
+
+  async function handle(request, response) {
+    const { pathname } = new URL(request.url, 'http://localhost');
+
+    if (request.method === 'GET') {
+      if (PAGES[pathname]) {
+        const [file, type] = PAGES[pathname];
+        const body = await readFile(fileURLToPath(new URL(file, PUBLIC_DIR)));
+        return send(response, 200, body, `${type}; charset=utf-8`);
+      }
+      if (pathname === '/qr.svg') {
+        const svg = await QRCode.toString(joinUrl(), { type: 'svg', margin: 2 });
+        return send(response, 200, svg, 'image/svg+xml');
+      }
+      if (pathname === '/api/events') return openStream(request, response);
+    }
+
+    if (request.method === 'POST') {
+      if (pathname === '/api/join') {
+        const { name } = await readJson(request);
+        const { id } = game.join(name);
+        changed();
+        return sendJson(response, 201, { id });
+      }
+      const action = pathname.match(/^\/api\/host\/(\w+)$/)?.[1];
+      if (action && Object.hasOwn(hostActions, action)) {
+        if (!isHost(request)) {
+          return sendJson(response, 403, { error: 'Open the host link from the terminal to run the game.' });
+        }
+        hostActions[action](await readJson(request));
+        changed();
+        return sendJson(response, 200, {});
+      }
+    }
+
+    return sendJson(response, 404, { error: 'Not found.' });
+  }
+
+  function openStream(request, response) {
+    response.writeHead(200, {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-store',
+      'X-Accel-Buffering': 'no',
+    });
+    response.write(`retry: 2000\ndata: ${JSON.stringify(snapshot())}\n\n`);
+    const heartbeat = setInterval(() => response.write(': still here\n\n'), HEARTBEAT_MS);
+    screens.add(response);
+    request.on('close', () => {
+      clearInterval(heartbeat);
+      screens.delete(response);
+    });
+  }
+
+  const server = createServer((request, response) => {
+    handle(request, response).catch((error) => {
+      if (error instanceof GameError) return sendJson(response, 400, { error: error.message });
+      console.error(error);
+      if (response.headersSent) return response.end();
+      return sendJson(response, 500, { error: 'Something went wrong. Try again.' });
+    });
+  });
+
+  return { server, hostKey };
+}
+
+async function readJson(request) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of request) {
+    size += chunk.length;
+    if (size > MAX_BODY_BYTES) throw new GameError('That request is too large.');
+    chunks.push(chunk);
+  }
+  try {
+    const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+    if (body && typeof body === 'object') return body;
+  } catch {
+    // Reported below, same as valid JSON of the wrong shape.
+  }
+  throw new GameError("That request wasn't understood.");
+}
+
+function send(response, status, body, type) {
+  response.writeHead(status, {
+    'Content-Type': type,
+    'Cache-Control': 'no-cache',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
+  });
+  response.end(body);
+}
+
+function sendJson(response, status, value) {
+  send(response, status, JSON.stringify(value), 'application/json');
+}
