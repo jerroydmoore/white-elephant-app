@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>White Elephant: host</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body class="host">
+    <p id="offline" class="offline" role="status" hidden>Connection lost. Trying again…</p>
+
+    <aside>
+      <h1>White Elephant</h1>
+      <div class="qr">
+        <img id="qr" alt="QR code to join the game" />
+        <p><strong id="qr-title">Scan to draw your card</strong><span id="join-url"></span></p>
+      </div>
+      <p class="note" id="qr-note"></p>
+      <form id="add" class="add">
+        <label for="add-name">Add someone without a phone</label>
+        <div>
+          <input id="add-name" maxlength="24" autocomplete="off" required />
+          <button>Add</button>
+        </div>
+      </form>
+    </aside>
+
+    <main>
+      <section class="now">
+        <div id="now-card"></div>
+        <div>
+          <h2 id="now-title" aria-live="polite"></h2>
+          <p id="now-detail"></p>
+        </div>
+      </section>
+      <ol id="order" class="table"></ol>
+      <footer>
+        <p id="error" class="error" role="alert"></p>
+        <button id="reset" class="quiet">New game</button>
+        <button id="back">Back</button>
+        <button id="advance" class="primary"></button>
+      </footer>
+    </main>
+
+    <dialog id="confirm">
+      <form method="dialog">
+        <h2 id="confirm-title"></h2>
+        <p id="confirm-detail"></p>
+        <menu>
+          <button value="cancel">Cancel</button>
+          <button id="confirm-yes" value="yes" class="primary"></button>
+        </menu>
+      </form>
+    </dialog>
+    <script type="module" src="/host.js"></script>
+  </body>
+</html>

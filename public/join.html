@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1b2f73" />
+    <title>White Elephant</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body class="guest">
+    <p id="offline" class="offline" role="status" hidden>Connection lost. Trying again…</p>
+    <main>
+      <form id="join" class="join" hidden>
+        <h1>White Elephant</h1>
+        <p>Draw a card to find out when you pick a gift. Aces go first, kings go last.</p>
+        <label for="name">Your name</label>
+        <input id="name" name="name" maxlength="24" autocomplete="given-name" autocapitalize="words" enterkeyhint="go" required />
+        <p id="error" class="error" role="alert"></p>
+        <button class="primary">Draw my card</button>
+      </form>
+
+      <section id="mine" class="mine" hidden>
+        <div id="my-card"></div>
+        <h1 id="status" aria-live="polite"></h1>
+        <p id="detail"></p>
+      </section>
+
+      <section id="order-section" hidden>
+        <h2>The order</h2>
+        <ol id="order" class="order"></ol>
+        <p class="note">New people may slot in as they join. Your card won't change.</p>
+      </section>
+    </main>
+    <script type="module" src="/join.js"></script>
+  </body>
+</html>
