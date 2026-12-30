@@ -1,5 +1,6 @@
 import { cardFace, cardName, post, watchGame } from './common.js';
 import { renderHost } from './host.js';
+import { renderTurn } from './turn.js';
 
 const STORAGE_KEY = 'white-elephant-player';
 const $ = (id) => document.getElementById(id);
@@ -29,12 +30,15 @@ $('join').addEventListener('submit', async (event) => {
 });
 
 function render() {
-  const { current, phase, me } = state;
+  const { current, phase, me, robbed } = state;
 
   $('join').hidden = Boolean(me);
   $('mine').hidden = !me;
   const myTurn = Boolean(me) && current?.name === me.name;
   document.body.classList.toggle('my-turn', myTurn);
+  $('my-turn').hidden = !myTurn;
+  $('rules').hidden = myTurn;
+  $('robbed').textContent = robbed ? `${robbed.by} stole your ${robbed.gift}, so you go again.` : '';
   // On your own turn, the big card at the top already is the current card.
   $('now').hidden = !me || !current || myTurn;
   if (!me) {
@@ -47,9 +51,10 @@ function render() {
     $('my-card').replaceChildren(cardFace(me.card, 'large'));
   }
   $('status').textContent = statusText(me, myTurn);
-  $('detail').textContent =
-    phase === 'finished' ? 'Everyone has had a turn.' : `${me.name}, you have the ${cardName(me.card)}.`;
-  $('note').hidden = me.done || myTurn;
+  $('detail').textContent = me.gift
+    ? `Your gift: ${me.gift}`
+    : `${me.name}, you have the ${cardName(me.card)}.`;
+  $('note').hidden = me.done || myTurn || phase === 'finished';
 
   if (current) {
     $('now-card').replaceChildren(cardFace(current.card, 'medium'));
@@ -68,6 +73,7 @@ const reconnect = watchGame(
   (next) => {
     state = next;
     render();
+    renderTurn(state);
     renderHost(state);
   },
   () => myId,

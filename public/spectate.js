@@ -1,4 +1,4 @@
-import { cardFace, el, post, watchGame } from './common.js';
+import { cardFace, el, post, stealCount, watchGame } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -17,7 +17,7 @@ $('add').addEventListener('submit', async (event) => {
   }
 });
 
-function render({ players, current, next, phase, joinUrl }) {
+function render({ players, gifts, current, robbed, next, phase, joinUrl }) {
   const waiting = players.filter((p) => !p.done && !p.current).length;
 
   if ($('qr').dataset.url !== joinUrl) {
@@ -34,22 +34,30 @@ function render({ players, current, next, phase, joinUrl }) {
   $('now-next').textContent = next ? `Next up: ${next}. Get ready!` : '';
   if (phase === 'playing') {
     $('now-title').textContent = `${current.name} is up`;
-    $('now-detail').textContent = waiting ? `${waiting} still to go` : 'Last turn';
+    if (robbed) $('now-detail').textContent = `${robbed.by} stole their ${robbed.gift}`;
+    else $('now-detail').textContent = waiting ? `${waiting} still to go` : 'Last player';
   } else if (phase === 'finished') {
     $('now-title').textContent = "That's everyone!";
-    $('now-detail').textContent = 'Every card has been played.';
+    $('now-detail').textContent = 'Everyone has had a turn.';
   } else {
     $('now-title').textContent = players.length ? `${players.length} in the game` : 'Waiting for guests';
     $('now-detail').textContent = players.length ? '' : 'Names appear here as people join.';
   }
 
-  $('players').replaceChildren(
-    ...players.map((player) => {
-      const item = el('li', { className: player.current ? 'current' : player.done ? 'done' : '' }, player.name);
-      if (player.current) item.setAttribute('aria-current', 'true');
-      return item;
-    }),
+  // Players until the game starts, then the gifts and who has them.
+  $('list').replaceChildren(
+    ...(phase === 'lobby'
+      ? players.map(({ name }) => el('li', {}, name))
+      : gifts.map((gift) =>
+          el(
+            'li',
+            { className: gift.steals >= 2 ? 'locked' : '' },
+            el('strong', {}, `${gift.name} (${gift.holder})`),
+            el('small', {}, stealCount(gift)),
+          ),
+        )),
   );
+  if (phase !== 'lobby' && !gifts.length) $('list').append(el('li', {}, 'No gifts opened yet.'));
 }
 
 watchGame(render);

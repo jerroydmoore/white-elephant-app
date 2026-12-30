@@ -32,7 +32,6 @@ async function attempt(action) {
 }
 
 const send = (action, body) => attempt(() => post(`/api/host/${action}`, body, hostHeaders()));
-const turnSeen = () => ({ current: state.current?.name ?? null });
 
 function confirmFirst({ title, detail, yes }) {
   const dialog = $('confirm');
@@ -49,7 +48,7 @@ function confirmFirst({ title, detail, yes }) {
 async function remove(name) {
   const yes = await confirmFirst({
     title: `Remove ${name}?`,
-    detail: 'They lose their card and their place in line.',
+    detail: 'They lose their place in line, and any gift they have leaves the game. You can\'t go back to earlier turns after this.',
     yes: 'Remove',
   });
   if (yes) send('remove', { name });
@@ -60,14 +59,22 @@ if (hosting) {
   takeKey();
   window.addEventListener('hashchange', takeKey);
 
-  $('advance').addEventListener('click', () =>
-    state.phase === 'lobby' ? send('start') : send('next', turnSeen()),
-  );
-  $('back').addEventListener('click', () => send('back', turnSeen()));
+  $('start').addEventListener('click', () => send('start'));
+  $('back').addEventListener('click', () => send('back', { current: state.current?.name ?? null }));
+  $('add').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    $('add-error').textContent = '';
+    try {
+      await post('/api/join', { name: $('add-name').value });
+      $('add-name').value = '';
+    } catch (error) {
+      $('add-error').textContent = error.message;
+    }
+  });
   $('reset').addEventListener('click', async () => {
     const yes = await confirmFirst({
       title: 'Start a new game?',
-      detail: 'This clears everyone and their cards. People will need to join again.',
+      detail: 'This clears everyone, their cards and the gifts. People will need to join again.',
       yes: 'Clear and start over',
     });
     if (yes) send('reset');
@@ -84,9 +91,8 @@ if (hosting) {
 export function renderHost(next) {
   if (!hosting) return;
   state = next;
-  const { players, phase } = state;
+  const { players, phase, current, me } = state;
   const hasKey = Boolean(localStorage.getItem(STORAGE_KEY));
-  const waiting = players.some((p) => !p.done && !p.current);
 
   document.body.classList.add('hosting');
   $('host-bar').hidden = false;
@@ -95,10 +101,11 @@ export function renderHost(next) {
     ? hostStatus(state)
     : 'To run the turns, ask a host to invite you.';
 
-  $('advance').textContent = phase === 'lobby' ? 'Start the game' : waiting ? 'Next turn' : 'Finish';
-  $('advance').hidden = !hasKey || phase === 'finished';
-  $('advance').disabled = !players.length;
-  $('back').hidden = !hasKey || phase === 'lobby';
+  $('start').hidden = !hasKey || phase !== 'lobby';
+  $('start').disabled = !players.length;
+  // On a host's own turn, the same two choices are already in the page above.
+  $('host-turn').hidden = !hasKey || phase !== 'playing' || current.name === me?.name;
+  $('back').hidden = !hasKey || !state.canGoBack;
 
   $('remove-section').hidden = !players.length;
   $('removable').replaceChildren(
@@ -114,5 +121,5 @@ export function renderHost(next) {
 function hostStatus({ players, current, next, phase }) {
   if (phase === 'finished') return "That's everyone!";
   if (phase === 'lobby') return players.length ? `${players.length} in the game` : 'Waiting for players';
-  return next ? `${current.name} is up. Next: ${next}` : `${current.name} is up. Last turn`;
+  return next ? `${current.name} is up. Next: ${next}` : `${current.name} is up. No one left after this`;
 }

@@ -12,6 +12,7 @@ const PAGES = {
   '/host': ['join.html', 'text/html'],
   '/spectate': ['spectate.html', 'text/html'],
   '/join.js': ['join.js', 'text/javascript'],
+  '/turn.js': ['turn.js', 'text/javascript'],
   '/host.js': ['host.js', 'text/javascript'],
   '/spectate.js': ['spectate.js', 'text/javascript'],
   '/common.js': ['common.js', 'text/javascript'],
@@ -52,7 +53,7 @@ export function createApp({ store, joinUrl }) {
     return given.length === expected.length && timingSafeEqual(given, expected);
   };
 
-  // Several hosts can press the same button at once. Each says whose turn they
+  // Hosts and the current player can all act at once. Each says whose turn they
   // were looking at, so the second press can't skip somebody.
   const checkTurn = ({ current = null }) => {
     if (current !== (game.view().current?.name ?? null)) {
@@ -62,16 +63,18 @@ export function createApp({ store, joinUrl }) {
 
   const hostActions = {
     start: () => game.start(),
-    next: (body) => {
-      checkTurn(body);
-      game.next();
-    },
     back: (body) => {
       checkTurn(body);
       game.back();
     },
     reset: () => game.reset(),
     remove: ({ name }) => game.remove(name),
+  };
+
+  // The current player can take these from their own phone, and so can any host.
+  const turnActions = {
+    open: ({ gift }) => game.open(gift),
+    steal: ({ giftId }) => game.steal(giftId),
   };
 
   async function handle(request, response) {
@@ -101,6 +104,17 @@ export function createApp({ store, joinUrl }) {
         const { id } = game.join(name);
         changed();
         return sendJson(response, 201, { id });
+      }
+      const move = pathname.match(/^\/api\/turn\/(\w+)$/)?.[1];
+      if (move && Object.hasOwn(turnActions, move)) {
+        const body = await readJson(request);
+        checkTurn(body);
+        if (!isHost(request) && (!game.current || body.player !== game.current.id)) {
+          return sendJson(response, 403, { error: "It isn't your turn." });
+        }
+        turnActions[move](body);
+        changed();
+        return sendJson(response, 200, {});
       }
       const action = pathname.match(/^\/api\/host\/(\w+)$/)?.[1];
       if (action && Object.hasOwn(hostActions, action)) {

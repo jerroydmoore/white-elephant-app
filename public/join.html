@@ -33,7 +33,14 @@
         <h2 id="now-title"></h2>
       </section>
 
-      <section class="rules"></section>
+      <section id="my-turn" class="turn" hidden>
+        <p id="robbed"></p>
+        <button class="primary" data-turn="open">Open a new gift</button>
+        <button class="primary" data-turn="steal">Steal a gift</button>
+        <p id="no-steal" class="note">There's nothing to steal right now.</p>
+      </section>
+
+      <section id="rules" class="rules"></section>
 
       <details id="host-tools" class="host-tools" hidden>
         <summary>Host tools</summary>
@@ -41,6 +48,14 @@
           <button id="invite">Invite another host</button>
           <button id="reset">New game</button>
         </div>
+        <form id="add" class="add">
+          <label for="add-name">Add player</label>
+          <div>
+            <input id="add-name" maxlength="24" autocomplete="off" required />
+            <button>Add</button>
+          </div>
+          <p id="add-error" class="error" role="alert"></p>
+        </form>
         <div id="remove-section">
           <h2>Remove someone</h2>
           <ul id="removable"></ul>
@@ -52,9 +67,38 @@
       <p id="host-status"></p>
       <div>
         <button id="back">Back</button>
-        <button id="advance" class="primary"></button>
+        <button id="start" class="primary">Start the game</button>
+        <span id="host-turn">
+          <button class="primary" data-turn="steal">Steal</button>
+          <button class="primary" data-turn="open">Open a gift</button>
+        </span>
       </div>
     </footer>
+
+    <dialog id="open-dialog">
+      <form id="open-form">
+        <h2 id="open-title"></h2>
+        <label for="gift-name">Gift</label>
+        <input id="gift-name" name="name" maxlength="40" autocomplete="off" placeholder="Coffee mug" required />
+        <p id="open-error" class="error" role="alert"></p>
+        <menu>
+          <button type="button" id="open-cancel">Cancel</button>
+          <button class="primary">Save</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog id="steal-dialog">
+      <form id="steal-form">
+        <h2 id="steal-title"></h2>
+        <div id="steal-list" class="steal-list"></div>
+        <p id="steal-error" class="error" role="alert"></p>
+        <menu>
+          <button type="button" id="steal-cancel">Cancel</button>
+          <button class="primary">Steal it</button>
+        </menu>
+      </form>
+    </dialog>
 
     <dialog id="confirm">
       <form method="dialog">

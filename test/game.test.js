@@ -9,6 +9,13 @@ const withCards = (cards, rest = {}) =>
     ...rest,
     players: Object.entries(cards).map(([name, position]) => ({ id: name, name, position })),
   });
+const started = (cards) => {
+  const game = withCards(cards);
+  game.start();
+  return game;
+};
+const steal = (game, giftName) => game.steal(game.gifts.find((g) => g.name === giftName)?.id);
+const holders = (game) => Object.fromEntries(game.view().gifts.map((g) => [g.name, g.holder]));
 
 test('cards run ace to king, then by suit, then on to the next deck', () => {
   assert.deepEqual(cardAt(0), { position: 0, rank: 'A', suit: 'clubs', deck: 1 });
@@ -18,52 +25,13 @@ test('cards run ace to king, then by suit, then on to the next deck', () => {
 });
 
 test('the order follows the cards, not when people joined', () => {
-  const game = withCards({ Ana: 30, Ben: 2, Cy: 11 });
-  game.start();
+  const game = started({ Ana: 30, Ben: 2, Cy: 11 });
   const played = [];
   while (game.phase === 'playing') {
     played.push(current(game));
-    game.next();
+    game.open('Gift');
   }
   assert.deepEqual(played, ['Ben', 'Cy', 'Ana']);
-});
-
-test('the shared view gives away only the current card and who is next', () => {
-  const game = withCards({ Cy: 11, Ana: 30, Ben: 2 });
-  assert.deepEqual(game.view(), {
-    phase: 'lobby',
-    next: null,
-    current: null,
-    players: ['Ana', 'Ben', 'Cy'].map((name) => ({ name, current: false, done: false })),
-  });
-  game.start();
-  game.next();
-  assert.deepEqual(game.view(), {
-    phase: 'playing',
-    next: 'Ana',
-    current: { name: 'Cy', card: cardAt(11) },
-    players: [
-      { name: 'Ana', current: false, done: false },
-      { name: 'Ben', current: false, done: true },
-      { name: 'Cy', current: true, done: false },
-    ],
-  });
-  game.next();
-  assert.equal(game.view().next, null);
-});
-
-test('players see their own card and how many people are ahead', () => {
-  const game = withCards({ Ana: 30, Ben: 2, Cy: 11 });
-  const ahead = () => game.viewFor('Ana').ahead;
-  assert.deepEqual(game.viewFor('Ana'), { name: 'Ana', card: cardAt(30), done: false, ahead: 2 });
-  game.start();
-  assert.equal(ahead(), 2);
-  game.next();
-  assert.equal(ahead(), 1);
-  game.next();
-  assert.equal(ahead(), 0);
-  assert.equal(game.viewFor('Ben').done, true);
-  assert.equal(game.viewFor('nobody'), null);
 });
 
 test('nobody shares a card, and a second deck opens after 52 people', () => {
@@ -83,19 +51,109 @@ test('names are tidied, required, limited and unique', () => {
   }
 });
 
-test('turns move forward to the end and back to the lobby', () => {
-  const game = withCards({ Ana: 3, Ben: 9 });
+test('the shared view gives away only the current card and who is next', () => {
+  const game = withCards({ Cy: 11, Ana: 30, Ben: 2 });
+  const players = (now, done = []) =>
+    ['Ana', 'Ben', 'Cy'].map((name) => ({ name, current: name === now, done: done.includes(name) }));
+  assert.deepEqual(game.view(), {
+    phase: 'lobby',
+    next: null,
+    current: null,
+    robbed: null,
+    canGoBack: false,
+    gifts: [],
+    players: players(),
+  });
   game.start();
+  game.open('Mug');
+  const { gifts, ...rest } = game.view();
+  assert.deepEqual(rest, {
+    phase: 'playing',
+    next: 'Ana',
+    current: { name: 'Cy', card: cardAt(11) },
+    robbed: null,
+    canGoBack: true,
+    players: players('Cy', ['Ben']),
+  });
+  assert.deepEqual(gifts.map(({ id, ...gift }) => gift), [
+    { name: 'Mug', holder: 'Ben', steals: 0, canSteal: true },
+  ]);
+});
+
+test('players see their own card, gift and how many people are ahead', () => {
+  const game = withCards({ Ana: 30, Ben: 2, Cy: 11 });
+  const ahead = () => game.viewFor('Ana').ahead;
+  assert.deepEqual(game.viewFor('Ana'), { name: 'Ana', card: cardAt(30), gift: null, done: false, ahead: 2 });
+  game.start();
+  assert.equal(ahead(), 2);
+  game.open('Mug');
+  assert.equal(ahead(), 1);
+  assert.equal(game.viewFor('Ben').gift, 'Mug');
+  steal(game, 'Mug'); // Ben goes again before Ana.
+  assert.equal(ahead(), 1);
+  assert.equal(game.viewFor('Ben').done, false);
+  assert.equal(game.viewFor('Cy').done, true);
+  game.open('Socks');
+  assert.equal(ahead(), 0);
   assert.equal(current(game), 'Ana');
-  game.next();
+  assert.equal(game.viewFor('nobody'), null);
+});
+
+test('someone who is robbed goes next, then the order carries on', () => {
+  const game = started({ Ana: 1, Ben: 2, Cy: 3, Di: 4 });
+  game.open('Mug');
+  game.open('Socks');
+  steal(game, 'Mug'); // Cy robs Ana
+  assert.equal(current(game), 'Ana');
+  assert.deepEqual(game.view().robbed, { by: 'Cy', gift: 'Mug' });
+  steal(game, 'Socks'); // Ana robs Ben
   assert.equal(current(game), 'Ben');
-  game.next();
+  game.open('Candle');
+  assert.equal(current(game), 'Di');
+  assert.equal(game.view().robbed, null);
+  assert.deepEqual(holders(game), { Mug: 'Cy', Socks: 'Ana', Candle: 'Ben' });
+  game.open('Puzzle');
+  assert.equal(game.phase, 'finished');
+});
+
+test('a gift can only be stolen twice', () => {
+  const game = started({ Ana: 1, Ben: 2, Cy: 3 });
+  game.open('Mug');
+  steal(game, 'Mug');
+  steal(game, 'Mug');
+  assert.equal(current(game), 'Ben');
+  assert.equal(game.view().gifts[0].canSteal, false);
+  assert.throws(() => steal(game, 'Mug'), /stolen twice/);
+  assert.equal(current(game), 'Ben');
+  assert.equal(game.gifts[0].steals, 2);
+});
+
+test('gifts need a name, and turns need a game in progress', () => {
+  const lobby = withCards({ Ana: 1 });
+  assert.throws(() => lobby.open('Mug'), GameError);
+  const game = started({ Ana: 1, Ben: 2 });
+  for (const bad of ['', '  ', undefined, 'x'.repeat(41)]) assert.throws(() => game.open(bad), GameError);
+  assert.throws(() => game.steal('nope'), GameError);
+  assert.equal(game.history.length, 1);
+});
+
+test('back undoes each step, including who holds what', () => {
+  const game = started({ Ana: 1, Ben: 2 });
+  game.open('Mug');
+  steal(game, 'Mug');
+  game.open('Socks');
   assert.equal(game.phase, 'finished');
   game.back();
+  assert.equal(current(game), 'Ana');
+  assert.deepEqual(holders(game), { Mug: 'Ben' });
+  game.back();
   assert.equal(current(game), 'Ben');
+  assert.deepEqual(holders(game), { Mug: 'Ana' });
+  assert.equal(game.gifts[0].steals, 0);
   game.back();
   game.back();
   assert.equal(game.phase, 'lobby');
+  assert.throws(() => game.back(), GameError);
 });
 
 test('someone who joins mid-game always lands after the current turn', () => {
@@ -113,29 +171,39 @@ test('a latecomer gets the next deck when no later card is left', () => {
 });
 
 test('joining after the last turn puts the latecomer up', () => {
-  const game = withCards({ Ana: 3 });
-  game.start();
-  game.next();
+  const game = started({ Ana: 3 });
+  game.open('Mug');
   game.join('Late');
   assert.equal(game.phase, 'playing');
   assert.equal(current(game), 'Late');
 });
 
-test('removing the person who is up passes the turn on', () => {
-  const game = withCards({ Ana: 3, Ben: 9 });
-  game.start();
-  game.remove('Ana');
-  assert.equal(current(game), 'Ben');
+test('removing someone takes their gift and passes on their turn', () => {
+  const game = started({ Ana: 1, Ben: 2, Cy: 3 });
+  game.open('Mug');
+  steal(game, 'Mug');
+  game.remove('Ana'); // robbed, and up now
+  assert.equal(current(game), 'Cy');
   game.remove('Ben');
+  assert.deepEqual(game.view().gifts, []);
+  game.remove('Cy');
   assert.equal(game.phase, 'finished');
-  game.back();
-  assert.equal(game.phase, 'lobby');
+  assert.throws(() => game.back(), GameError);
+});
+
+test('a new game clears everything', () => {
+  const game = started({ Ana: 1 });
+  game.open('Mug');
+  game.reset();
+  assert.deepEqual(game.toJSON(), new Game().toJSON());
 });
 
 test('a saved game picks up where it left off', () => {
-  const game = withCards({ Ana: 3, Ben: 9 });
-  game.start();
-  game.next();
+  const game = started({ Ana: 3, Ben: 9 });
+  game.open('Mug');
+  steal(game, 'Mug');
   const restored = new Game(JSON.parse(JSON.stringify(game)));
   assert.deepEqual(restored.view(), game.view());
+  restored.back();
+  assert.equal(current(restored), 'Ben');
 });

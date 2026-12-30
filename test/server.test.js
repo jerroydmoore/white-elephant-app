@@ -25,7 +25,7 @@ async function firstEvent(playerId = '') {
 }
 
 test('pages, assets and the QR code are served', async () => {
-  for (const path of ['/', '/host', '/join.js', '/spectate', '/host.js', '/spectate.js', '/common.js', '/styles.css', '/favicon.svg']) {
+  for (const path of ['/', '/host', '/join.js', '/spectate', '/turn.js', '/host.js', '/spectate.js', '/common.js', '/styles.css', '/favicon.svg']) {
     assert.equal((await fetch(base + path)).status, 200, path);
   }
   const qr = await fetch(`${base}/qr.svg`);
@@ -69,13 +69,28 @@ test('only the host can run the game, and screens never see the key', async () =
   assert.ok(!JSON.stringify(state).includes(app.hostKey));
 });
 
-test('two hosts pressing next together only move one turn', async () => {
+test('two hosts recording a turn together only count once', async () => {
   await post('/api/join', { name: 'Ben' });
   const { current } = await firstEvent();
-  const press = () => post('/api/host/next', { current: current.name }, asHost());
+  const press = () => post('/api/turn/open', { current: current.name, gift: 'Mug' }, asHost());
   const results = await Promise.all([press(), press()]);
   assert.deepEqual(results.map((r) => r.status).sort(), [200, 400]);
-  assert.equal((await firstEvent()).current.name, 'Ben');
+  const state = await firstEvent();
+  assert.equal(state.current.name, 'Ben');
+  assert.deepEqual(state.gifts.map((g) => [g.name, g.holder]), [['Mug', 'Ana']]);
+});
+
+test('players can take their own turn, but nobody else\'s', async () => {
+  const { gifts } = await firstEvent();
+  const idOf = (name) => stored.game.players.find((p) => p.name === name).id;
+  const steal = (player) => post('/api/turn/steal', { current: 'Ben', giftId: gifts[0].id, player });
+  assert.equal((await steal(undefined)).status, 403);
+  assert.equal((await steal(idOf('Ana'))).status, 403);
+  assert.equal((await steal(idOf('Ben'))).status, 200);
+  const state = await firstEvent();
+  assert.equal(state.gifts[0].holder, 'Ben');
+  assert.equal(state.current.name, 'Ana');
+  for (const { id } of stored.game.players) assert.ok(!JSON.stringify(state).includes(id));
 });
 
 test('only a host can invite another host', async () => {

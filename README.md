@@ -23,7 +23,7 @@ The terminal prints a link for each screen:
 
 You can have as many hosts as you like. To add one, open **Host tools** on a host's
 screen and choose **Invite another host**, then have them scan the code. Hosts can
-join the game or just run it. If two hosts press **Next turn** together, only one counts.
+join the game or just run it. If two people record the same turn, only the first counts.
 
 Phones must be on the same Wi-Fi as the computer running the app, and the computer
 has to stay awake. If phones can't connect, allow Node through the firewall, and
@@ -34,7 +34,21 @@ avoid guest networks that keep devices apart.
 Every screen always shows these. To change them, edit `RULES` in `public/common.js`.
 
 - On your turn, open a new gift or steal one from someone else.
+- If your gift is stolen, you go next.
 - A gift can only be stolen twice.
+
+## Taking a turn
+
+The current player gets two choices on their phone: open a new gift and type in what
+it is, or steal one from the list. Any host can fill this in for them instead. Either
+way, the game moves on by itself.
+
+After a steal, the person who lost their gift goes next, and then the order carries on.
+Gifts that have been stolen twice aren't offered. **Back** undoes the last step, gifts
+included. Removing a player also removes any gift they hold, and clears the undo steps.
+
+The spectate screen lists the players until the game starts, then the gifts, who has
+them, and how often each has been stolen.
 
 ## How the order works
 

@@ -8,6 +8,7 @@ const RANK_NAMES = { A: 'Ace', J: 'Jack', Q: 'Queen', K: 'King' };
 
 const RULES = [
   'On your turn, open a new gift or steal one from someone else.',
+  'If your gift is stolen, you go next.',
   'A gift can only be stolen twice. After that, it stays put.',
 ];
 
@@ -16,6 +17,11 @@ export function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
   node.append(...children);
   return node;
+}
+
+export function stealCount({ steals }) {
+  if (!steals) return 'Not stolen yet';
+  return steals === 1 ? 'Stolen once' : 'Stolen twice, stays put';
 }
 
 export function cardName({ rank, suit, deck }) {
