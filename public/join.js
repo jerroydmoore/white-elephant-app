@@ -30,7 +30,7 @@ $('join').addEventListener('submit', async (event) => {
 });
 
 function render() {
-  const { current, phase, me, robbed, gifts } = state;
+  const { current, phase, me, robbed, gifts, final } = state;
 
   $('gifts-section').hidden = !gifts.length;
   $('gifts').replaceChildren(...giftItems(gifts));
@@ -53,19 +53,23 @@ function render() {
     shownCard = me.card.position;
     $('my-card').replaceChildren(cardFace(me.card, 'large'));
   }
-  $('status').textContent = statusText(me, myTurn);
+  $('status').textContent = statusText(me, myTurn, final);
   $('detail').textContent = me.gift
     ? `Your gift: ${me.gift}`
     : `${me.name}, you have the ${cardName(me.card)}.`;
-  $('note').hidden = me.done || myTurn || phase === 'finished';
+  $('note').textContent = me.done
+    ? 'You went first, so you get a final steal at the end.'
+    : "This can go up if more people join. Your card won't change.";
+  $('note').hidden = myTurn || phase === 'finished' || (me.done && !me.finalSteal);
 
   if (current) {
     $('now-card').replaceChildren(cardFace(current.card, 'medium'));
-    $('now-title').textContent = `${current.name} is up now`;
+    $('now-title').textContent = final ? `${current.name} has the final steal` : `${current.name} is up now`;
   }
 }
 
-function statusText({ ahead, done }, myTurn) {
+function statusText({ ahead, done }, myTurn, final) {
+  if (myTurn && final) return 'You get the final steal!';
   if (myTurn) return "It's your turn!";
   if (done) return "You've had your turn";
   if (ahead === 0) return 'You go first';

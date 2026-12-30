@@ -36,6 +36,8 @@ Every screen always shows these. To change them, edit `RULES` in `public/common.
 - On your turn, open a new gift or steal one from someone else.
 - If your gift is stolen, you go next, but you can't steal it straight back.
 - A gift can only be stolen twice.
+- After the last turn, whoever went first gets a final steal. They can swap their gift
+  for another, or keep it.
 
 ## Taking a turn
 
@@ -44,7 +46,11 @@ it is, or steal one from the list. Any host can fill this in for them instead. E
 way, the game moves on by itself.
 
 After a steal, the person who lost their gift goes next, and then the order carries on.
-Gifts that have been stolen twice aren't offered. **Back** undoes the last step, gifts
+Gifts that have been stolen twice aren't offered.
+
+The final steal is a swap, so everybody still ends up with a gift, and then the game is
+over. It's skipped if there's nothing left to take. Someone who joins during it goes first.
+ **Back** undoes the last step, gifts
 included. Removing a player also removes any gift they hold, and clears the undo steps.
 
 The spectate screen lists the players until the game starts, then the gifts and who has

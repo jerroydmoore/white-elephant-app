@@ -17,7 +17,7 @@ $('add').addEventListener('submit', async (event) => {
   }
 });
 
-function render({ players, gifts, current, robbed, next, phase, joinUrl }) {
+function render({ players, gifts, current, robbed, next, final, finalNext, phase, joinUrl }) {
   const waiting = players.filter((p) => !p.done && !p.current).length;
 
   if ($('qr').dataset.url !== joinUrl) {
@@ -32,7 +32,11 @@ function render({ players, gifts, current, robbed, next, phase, joinUrl }) {
 
   $('now-card').replaceChildren(...(current ? [cardFace(current.card, 'medium')] : []));
   $('now-next').textContent = next ? `Next up: ${next}. Get ready!` : '';
-  if (phase === 'playing') {
+  if (finalNext) $('now-next').textContent = `Next up: ${finalNext}, for the final steal!`;
+  if (final) {
+    $('now-title').textContent = `${current.name} has the final steal`;
+    $('now-detail').textContent = 'They can swap gifts with someone, or keep their own.';
+  } else if (phase === 'playing') {
     $('now-title').textContent = `${current.name} is up`;
     if (robbed) $('now-detail').textContent = `${robbed.by} stole their ${robbed.gift}`;
     else $('now-detail').textContent = waiting ? `${waiting} still to go` : 'Last player';

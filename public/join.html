@@ -25,7 +25,7 @@
         <div id="my-card"></div>
         <h1 id="status" aria-live="polite"></h1>
         <p id="detail"></p>
-        <p id="note" class="note">This can go up if more people join. Your card won't change.</p>
+        <p id="note" class="note"></p>
       </section>
 
       <section id="now" class="now" hidden>
@@ -37,6 +37,7 @@
         <p id="robbed"></p>
         <button class="primary" data-turn="open">Open a new gift</button>
         <button class="primary" data-turn="steal">Steal a gift</button>
+        <button data-turn="keep" hidden>Keep my gift</button>
         <p id="no-steal" class="note">There's nothing to steal right now.</p>
       </section>
 
@@ -75,6 +76,7 @@
         <button id="start" class="primary">Start the game</button>
         <span id="host-turn">
           <button class="primary" data-turn="steal">Steal</button>
+          <button class="primary" data-turn="keep" hidden>Keep gift</button>
           <button class="primary" data-turn="open">Open a gift</button>
         </span>
       </div>
@@ -96,11 +98,24 @@
     <dialog id="steal-dialog">
       <form id="steal-form">
         <h2 id="steal-title"></h2>
+        <p id="swap-note" class="swap-note"></p>
         <div id="steal-list" class="steal-list"></div>
         <p id="steal-error" class="error" role="alert"></p>
         <menu>
           <button type="button" id="steal-cancel">Cancel</button>
           <button class="primary">Steal it</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog id="keep-dialog">
+      <form id="keep-form">
+        <h2 id="keep-title"></h2>
+        <p>This is the last move, so it ends the game.</p>
+        <p id="keep-error" class="error" role="alert"></p>
+        <menu>
+          <button type="button" id="keep-cancel">Cancel</button>
+          <button class="primary">Keep it</button>
         </menu>
       </form>
     </dialog>

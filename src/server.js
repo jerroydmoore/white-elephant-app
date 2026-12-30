@@ -55,8 +55,9 @@ export function createApp({ store, joinUrl }) {
 
   // Hosts and the current player can all act at once. Each says whose turn they
   // were looking at, so the second press can't skip somebody.
-  const checkTurn = ({ current = null }) => {
-    if (current !== (game.view().current?.name ?? null)) {
+  const checkTurn = ({ current = null, final = false }) => {
+    const now = game.view();
+    if (current !== (now.current?.name ?? null) || final !== now.final) {
       throw new GameError('The turn just changed, so nothing was done. Check who is up now.');
     }
   };
@@ -75,6 +76,7 @@ export function createApp({ store, joinUrl }) {
   const turnActions = {
     open: ({ gift }) => game.open(gift),
     steal: ({ giftId }) => game.steal(giftId),
+    keep: () => game.keep(),
   };
 
   async function handle(request, response) {

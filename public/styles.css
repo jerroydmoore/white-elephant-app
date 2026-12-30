@@ -211,6 +211,8 @@ dialog {
 }
 dialog::backdrop { background: rgb(8 15 48 / 65%); }
 dialog p { margin: 10px 0 24px; }
+.swap-note:empty { display: none; }
+dialog .swap-note { margin-bottom: 0; }
 dialog input { border: 1px solid #8a92b2; }
 dialog label { display: block; margin: 16px 0 6px; font-weight: 600; }
 dialog .error { margin: 10px 0; color: var(--red); }

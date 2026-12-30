@@ -60,7 +60,7 @@ if (hosting) {
   window.addEventListener('hashchange', takeKey);
 
   $('start').addEventListener('click', () => send('start'));
-  $('back').addEventListener('click', () => send('back', { current: state.current?.name ?? null }));
+  $('back').addEventListener('click', () => send('back', { current: state.current?.name ?? null, final: state.final }));
   $('add').addEventListener('submit', async (event) => {
     event.preventDefault();
     $('add-error').textContent = '';
@@ -118,8 +118,10 @@ export function renderHost(next) {
   );
 }
 
-function hostStatus({ players, current, next, phase }) {
+function hostStatus({ players, current, next, final, finalNext, phase }) {
   if (phase === 'finished') return "That's everyone!";
   if (phase === 'lobby') return players.length ? `${players.length} in the game` : 'Waiting for players';
+  if (final) return `${current.name} has the final steal`;
+  if (finalNext) return `${current.name} is up. Next: ${finalNext}, final steal`;
   return next ? `${current.name} is up. Next: ${next}` : `${current.name} is up. No one left after this`;
 }

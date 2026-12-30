@@ -34,6 +34,8 @@ export function cardAt(position) {
  * robbed:  { id, by, gift, giftId } when somebody's gift was just stolen. They go
  *          again straight away, before the order moves on to the next card, but
  *          can't take that same gift straight back.
+ * final:   null, then 'now' while the person who went first has the final steal,
+ *          then 'done'. It's a swap, so everybody still ends up with a gift.
  * gifts:   { id, name, holderId, steals }, in the order they were opened.
  * history: what back() returns to, one entry per start, open or steal.
  */
@@ -42,6 +44,7 @@ export class Game {
     this.phase = saved.phase ?? 'lobby';
     this.turn = saved.turn ?? null;
     this.robbed = saved.robbed ?? null;
+    this.final = saved.final ?? null;
     this.gifts = saved.gifts ?? [];
     this.players = saved.players ?? [];
     this.history = saved.history ?? [];
@@ -49,12 +52,13 @@ export class Game {
   }
 
   toJSON() {
-    const { phase, turn, robbed, gifts, players, history } = this;
-    return { phase, turn, robbed, gifts, players, history };
+    const { phase, turn, robbed, final, gifts, players, history } = this;
+    return { phase, turn, robbed, final, gifts, players, history };
   }
 
   get current() {
     if (this.phase !== 'playing') return null;
+    if (this.final === 'now') return this.#first();
     const isCurrent = this.robbed
       ? (p) => p.id === this.robbed.id
       : (p) => p.position === this.turn;
@@ -73,6 +77,8 @@ export class Game {
     return {
       phase: this.phase,
       next: current ? this.#upcoming()?.name ?? null : null,
+      final: this.final === 'now',
+      finalNext: this.#finalIsNext() ? this.#first().name : null,
       current: current ? { name: current.name, card: cardAt(current.position) } : null,
       robbed: this.robbed && { by: this.robbed.by, gift: this.robbed.gift },
       canGoBack: this.history.length > 0,
@@ -111,6 +117,7 @@ export class Game {
       gift: this.gifts.find((g) => g.holderId === id)?.name ?? null,
       done,
       ahead,
+      finalSteal: this.phase === 'playing' && !this.final && this.players.length > 1 && me === this.#first(),
     };
   }
 
@@ -127,9 +134,11 @@ export class Game {
     const player = { id: randomUUID(), name, position: this.#draw() };
     this.players.push(player);
 
-    // Everyone else has gone, so the newcomer is up straight away.
-    if (this.phase === 'finished') {
+    // Everyone else has gone, so the newcomer is up straight away. If the final
+    // steal was waiting to be made, it moves to after their turn.
+    if (this.phase === 'finished' || this.final === 'now') {
       this.phase = 'playing';
+      if (this.final === 'now') this.final = null;
       this.turn = player.position;
     }
     return player;
@@ -146,6 +155,7 @@ export class Game {
   /** The current player unwraps a new gift, which ends their turn. */
   open(rawName) {
     const player = this.#requireCurrent();
+    if (this.final === 'now') throw new GameError('The final steal is a swap, so there are no new gifts to open.');
     const name = typeof rawName === 'string' ? rawName.replace(/\s+/g, ' ').trim() : '';
     if (!name) throw new GameError('Say what the gift is.');
     if ([...name].length > MAX_GIFT_LENGTH) {
@@ -156,7 +166,10 @@ export class Game {
     this.#advance();
   }
 
-  /** The current player takes someone's gift, and that person goes next. */
+  /**
+   * The current player takes someone's gift, and that person goes next. The final
+   * steal is a swap instead: the other person gets the thief's gift, and that's it.
+   */
   steal(giftId) {
     const player = this.#requireCurrent();
     const gift = this.gifts.find((g) => g.id === giftId);
@@ -164,12 +177,28 @@ export class Game {
     const problem = this.#whyNotSteal(gift);
     if (problem) throw new GameError(problem);
     this.#remember();
+    if (this.final === 'now') {
+      const given = this.gifts.find((g) => g.holderId === player.id);
+      if (given) given.holderId = gift.holderId;
+      gift.holderId = player.id;
+      gift.steals += 1;
+      this.#finish();
+      return;
+    }
     this.robbed = { id: gift.holderId, by: player.name, gift: gift.name, giftId: gift.id };
     gift.holderId = player.id;
     gift.steals += 1;
   }
 
-  /** Undo the last start, open or steal. */
+  /** The first person turns down the final steal. */
+  keep() {
+    this.#requireCurrent();
+    if (this.final !== 'now') throw new GameError('Open a new gift or steal one.');
+    this.#remember();
+    this.#finish();
+  }
+
+  /** Undo the last start, open, steal or keep. */
   back() {
     const previous = this.history.pop();
     if (!previous) throw new GameError("There's nothing to go back to.");
@@ -180,9 +209,10 @@ export class Game {
   remove(name) {
     const player = this.players.find((p) => p.name === name);
     if (!player) throw new GameError('That person has already been removed.');
-    if (player === this.current) this.#advance();
+    if (player === this.current && this.final !== 'now') this.#advance();
     this.players = this.players.filter((p) => p !== player);
     this.gifts = this.gifts.filter((g) => g.holderId !== player.id);
+    if (this.final === 'now' && !this.#anyToSteal()) this.#finish();
     // Earlier turns may involve this person, so they can't be returned to.
     this.history = [];
   }
@@ -207,15 +237,41 @@ export class Game {
   }
 
   #remember() {
-    const { phase, turn, robbed, gifts } = this;
-    this.history.push({ phase, turn, robbed, gifts: gifts.map((g) => ({ ...g })) });
+    const { phase, turn, robbed, final, gifts } = this;
+    this.history.push({ phase, turn, robbed, final, gifts: gifts.map((g) => ({ ...g })) });
   }
 
   #advance() {
     this.robbed = null;
     const upcoming = this.#upcoming();
-    if (upcoming) this.turn = upcoming.position;
-    else this.phase = 'finished';
+    if (upcoming) {
+      this.turn = upcoming.position;
+      return;
+    }
+    if (!this.final) {
+      this.final = 'now';
+      if (this.#anyToSteal()) return;
+    }
+    this.#finish();
+  }
+
+  #finish() {
+    this.phase = 'finished';
+    this.final = 'done';
+  }
+
+  #anyToSteal() {
+    return Boolean(this.current) && this.gifts.some((g) => !this.#whyNotSteal(g));
+  }
+
+  /** Whether the final steal comes straight after the current turn. */
+  #finalIsNext() {
+    return this.phase === 'playing' && !this.final && !this.#upcoming() && this.players.length > 1;
+  }
+
+  /** Whoever went first. Latecomers always land later, so this never changes hands. */
+  #first() {
+    return this.#ordered()[0] ?? null;
   }
 
   #isDone(player) {

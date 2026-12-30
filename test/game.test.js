@@ -27,7 +27,7 @@ test('cards run ace to king, then by suit, then on to the next deck', () => {
 test('the order follows the cards, not when people joined', () => {
   const game = started({ Ana: 30, Ben: 2, Cy: 11 });
   const played = [];
-  while (game.phase === 'playing') {
+  while (!game.view().final) {
     played.push(current(game));
     game.open('Gift');
   }
@@ -59,6 +59,8 @@ test('the shared view gives away only the current card and who is next', () => {
     phase: 'lobby',
     next: null,
     current: null,
+    final: false,
+    finalNext: null,
     robbed: null,
     canGoBack: false,
     gifts: [],
@@ -71,6 +73,8 @@ test('the shared view gives away only the current card and who is next', () => {
     phase: 'playing',
     next: 'Ana',
     current: { name: 'Cy', card: cardAt(11) },
+    final: false,
+    finalNext: null,
     robbed: null,
     canGoBack: true,
     players: players('Cy', ['Ben']),
@@ -83,7 +87,7 @@ test('the shared view gives away only the current card and who is next', () => {
 test('players see their own card, gift and how many people are ahead', () => {
   const game = withCards({ Ana: 30, Ben: 2, Cy: 11 });
   const ahead = () => game.viewFor('Ana').ahead;
-  assert.deepEqual(game.viewFor('Ana'), { name: 'Ana', card: cardAt(30), gift: null, done: false, ahead: 2 });
+  assert.deepEqual(game.viewFor('Ana'), { name: 'Ana', card: cardAt(30), gift: null, done: false, ahead: 2, finalSteal: false });
   game.start();
   assert.equal(ahead(), 2);
   game.open('Mug');
@@ -112,8 +116,9 @@ test('someone who is robbed goes next, then the order carries on', () => {
   assert.equal(current(game), 'Di');
   assert.equal(game.view().robbed, null);
   assert.deepEqual(holders(game), { Mug: 'Cy', Socks: 'Ana', Candle: 'Ben' });
+  assert.equal(game.view().finalNext, 'Ana');
   game.open('Puzzle');
-  assert.equal(game.phase, 'finished');
+  assert.equal(game.view().final, true);
 });
 
 test('a gift can only be stolen twice', () => {
@@ -146,6 +151,72 @@ test('someone who was just robbed cannot take the same gift straight back', () =
   assert.deepEqual(holders(game), { Mug: 'Ben', Socks: 'Ana' });
 });
 
+test('whoever went first gets a final steal, which swaps the two gifts', () => {
+  const game = started({ Ana: 1, Ben: 2, Cy: 3 });
+  game.open('Mug');
+  assert.equal(game.viewFor('Ana').finalSteal, true);
+  assert.equal(game.viewFor('Ben').finalSteal, false);
+  game.open('Socks');
+  game.open('Lamp');
+  assert.equal(current(game), 'Ana');
+  assert.equal(game.view().final, true);
+  assert.throws(() => game.open('Another'), GameError);
+  assert.throws(() => steal(game, 'Mug'), GameError);
+  steal(game, 'Lamp');
+  assert.equal(game.phase, 'finished');
+  assert.deepEqual(holders(game), { Mug: 'Cy', Socks: 'Ben', Lamp: 'Ana' });
+  assert.deepEqual(game.gifts.map((g) => g.steals), [0, 0, 1]);
+});
+
+test('the final steal can be declined, and only then', () => {
+  const game = started({ Ana: 1, Ben: 2 });
+  assert.throws(() => game.keep(), GameError);
+  game.open('Mug');
+  game.open('Socks');
+  game.keep();
+  assert.equal(game.phase, 'finished');
+  assert.deepEqual(holders(game), { Mug: 'Ana', Socks: 'Ben' });
+});
+
+test('the final steal is skipped when nothing can be taken', () => {
+  const game = started({ Ana: 1, Ben: 2, Cy: 3 });
+  game.open('Mug');
+  steal(game, 'Mug'); // Ben robs Ana
+  game.open('Socks');
+  steal(game, 'Mug'); // Cy robs Ben, so the Mug is locked
+  steal(game, 'Socks'); // Ben robs Ana
+  game.gifts.find((g) => g.name === 'Socks').steals = 2;
+  game.open('Lamp');
+  assert.equal(game.phase, 'finished');
+});
+
+test('someone joining during the final steal goes before it', () => {
+  const game = started({ Ana: 1, Ben: 2 });
+  game.open('Mug');
+  game.open('Socks');
+  game.join('Late');
+  assert.equal(current(game), 'Late');
+  assert.equal(game.view().final, false);
+  game.open('Lamp');
+  assert.equal(current(game), 'Ana');
+  assert.equal(game.view().final, true);
+  game.keep();
+  game.join('Later');
+  game.open('Book');
+  assert.equal(game.phase, 'finished'); // only one final steal per game
+});
+
+test('removing people during the final steal passes it on or ends the game', () => {
+  const game = started({ Ana: 1, Ben: 2, Cy: 3 });
+  game.open('Mug');
+  game.open('Socks');
+  game.open('Lamp');
+  game.remove('Ana');
+  assert.equal(current(game), 'Ben');
+  game.remove('Cy');
+  assert.equal(game.phase, 'finished');
+});
+
 test('gifts need a name, and turns need a game in progress', () => {
   const lobby = withCards({ Ana: 1 });
   assert.throws(() => lobby.open('Mug'), GameError);
@@ -160,8 +231,13 @@ test('back undoes each step, including who holds what', () => {
   game.open('Mug');
   steal(game, 'Mug');
   game.open('Socks');
+  assert.equal(game.view().final, true);
+  game.keep();
   assert.equal(game.phase, 'finished');
   game.back();
+  assert.equal(game.view().final, true);
+  game.back();
+  assert.equal(game.view().final, false);
   assert.equal(current(game), 'Ana');
   assert.deepEqual(holders(game), { Mug: 'Ben' });
   game.back();
