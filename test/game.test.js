@@ -82,7 +82,7 @@ test('the shared view gives away only the current card and who is next', () => {
     players: players('Cy', ['Ben']),
   });
   assert.deepEqual(gifts.map(({ id, ...gift }) => gift), [
-    { name: 'Mug', holder: 'Ben', steals: 0, locked: false, canSteal: true },
+    { name: 'Mug', holder: 'Ben', holderSteals: 0, steals: 0, locked: false, canSteal: true },
   ]);
 });
 
@@ -135,6 +135,27 @@ test('a gift can only be stolen twice', () => {
   assert.throws(() => steal(game, 'Mug'), /stolen twice/);
   assert.equal(current(game), 'Ben');
   assert.equal(game.gifts[0].steals, 2);
+});
+
+test('steals are counted per person, and follow them to their next gift', () => {
+  const game = started({ Ana: 1, Ben: 2, Cy: 3 });
+  const thefts = () => Object.fromEntries(game.view().gifts.map((g) => [g.holder, g.holderSteals]));
+  game.open('Mug');
+  steal(game, 'Mug'); // Ben
+  game.open('Socks'); // Ana
+  assert.deepEqual(thefts(), { Ben: 1, Ana: 0 });
+  steal(game, 'Mug'); // Cy
+  steal(game, 'Socks'); // Ben again, now with a different gift
+  assert.deepEqual(thefts(), { Cy: 1, Ben: 2 });
+  assert.deepEqual(new Game(JSON.parse(JSON.stringify(game))).view(), game.view());
+  game.back();
+  assert.deepEqual(thefts(), { Cy: 1, Ana: 0 });
+  steal(game, 'Socks');
+  game.open('Lamp'); // Ana
+  steal(game, 'Socks'); // Ana's final steal counts too
+  assert.deepEqual(thefts(), { Cy: 1, Ana: 1, Ben: 2 });
+  game.reset();
+  assert.deepEqual(game.thefts, {});
 });
 
 test('someone who was just robbed cannot take the same gift straight back', () => {

@@ -38,6 +38,7 @@ export function cardAt(position) {
  *          first starts them. Each one is a swap, so everybody still has a gift,
  *          and the person robbed (see above) chooses next. Keeping a gift ends it.
  * gifts:   { id, name, holderId, steals }, in the order they were opened.
+ * thefts:  how many gifts each player has stolen, by player id.
  * history: what back() returns to, one entry per start, open or steal.
  */
 export class Game {
@@ -47,14 +48,15 @@ export class Game {
     this.robbed = saved.robbed ?? null;
     this.final = saved.final ?? null;
     this.gifts = saved.gifts ?? [];
+    this.thefts = saved.thefts ?? {};
     this.players = saved.players ?? [];
     this.history = saved.history ?? [];
     this.random = random;
   }
 
   toJSON() {
-    const { phase, turn, robbed, final, gifts, players, history } = this;
-    return { phase, turn, robbed, final, gifts, players, history };
+    const { phase, turn, robbed, final, gifts, thefts, players, history } = this;
+    return { phase, turn, robbed, final, gifts, thefts, players, history };
   }
 
   get current() {
@@ -93,6 +95,7 @@ export class Game {
         id: gift.id,
         name: gift.name,
         holder: nameOf(gift.holderId),
+        holderSteals: this.thefts[gift.holderId] ?? 0,
         steals: gift.steals,
         locked: gift.steals >= MAX_STEALS, // for good
         canSteal: Boolean(current) && !this.#whyNotSteal(gift), // by whoever is up now
@@ -197,6 +200,7 @@ export class Game {
     this.robbed = { id: gift.holderId, by: player.name, gift: gift.name, giftId: gift.id };
     gift.holderId = player.id;
     gift.steals += 1;
+    this.thefts[player.id] = (this.thefts[player.id] ?? 0) + 1;
     if (this.final === 'now' && !this.#anyToSteal()) this.#finish();
   }
 
@@ -251,8 +255,8 @@ export class Game {
   }
 
   #remember() {
-    const { phase, turn, robbed, final, gifts } = this;
-    this.history.push({ phase, turn, robbed, final, gifts: gifts.map((g) => ({ ...g })) });
+    const { phase, turn, robbed, final, gifts, thefts } = this;
+    this.history.push({ phase, turn, robbed, final, thefts: { ...thefts }, gifts: gifts.map((g) => ({ ...g })) });
   }
 
   #advance() {

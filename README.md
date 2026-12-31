@@ -57,7 +57,8 @@ included. Removing a player also removes any gift they hold, and clears the undo
 
 The spectate screen lists the players until the game starts, then the gifts and who has
 them. The text resizes so the whole list fits without scrolling. Players see the gifts
-under the rules. Each 🔥 marks a steal, and gifts stolen twice are grayed out.
+under the rules. Each 🔥 marks a time that gift was stolen, and gifts
+stolen twice are grayed out. 🥷2 after a name means that person has stolen twice.
 
 ## How the order works
 

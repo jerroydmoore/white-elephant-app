@@ -6,11 +6,12 @@ const SUITS = {
 };
 const RANK_NAMES = { A: 'Ace', J: 'Jack', Q: 'Queen', K: 'King' };
 
-const STEAL_MARK = '🔥';
+const STEAL_MARK = '🔥'; // before a gift, once per time it was stolen
+const THIEF_MARK = '🥷'; // after a name, with how many gifts they've stolen
 const RULES = [
   'On your turn, open a new gift or steal one from someone else.',
   "If your gift is stolen, you go next, but you can't steal it straight back.",
-  `A gift can only be stolen twice. Each ${STEAL_MARK} marks a steal.`,
+  `A gift can only be stolen twice. Each ${STEAL_MARK} marks a steal. ${THIEF_MARK} counts a player's steals.`,
   'After the last turn, the first player can steal or keep. Anyone robbed then chooses too, until someone keeps.',
 ];
 
@@ -21,8 +22,8 @@ export function el(tag, props = {}, ...children) {
   return node;
 }
 
-/** "🔥 Coffee Mug (Jared)", with one mark per steal. */
-export function giftLabel({ name, holder, steals }) {
+/** "🔥 Coffee Mug (Jared 🥷2)": stolen once, now held by someone who has stolen twice. */
+export function giftLabel({ name, holder, holderSteals, steals }) {
   const label = el('span', { className: 'gift' });
   if (steals) {
     const marks = el('span', { className: 'steals' }, STEAL_MARK.repeat(steals));
@@ -30,7 +31,14 @@ export function giftLabel({ name, holder, steals }) {
     marks.setAttribute('aria-label', steals === 1 ? 'Stolen once:' : 'Stolen twice:');
     label.append(marks);
   }
-  label.append(el('strong', {}, name), ` (${holder})`);
+  label.append(el('strong', {}, name), ` (${holder}`);
+  if (holderSteals) {
+    const count = el('span', { className: 'thefts' }, `${THIEF_MARK}\u00A0${holderSteals}`);
+    count.setAttribute('role', 'img');
+    count.setAttribute('aria-label', holderSteals === 1 ? '1 steal' : `${holderSteals} steals`);
+    label.append(' ', count);
+  }
+  label.append(')');
   return label;
 }
 
@@ -79,8 +87,13 @@ export async function request(path, options) {
   return result;
 }
 
+function ruleItem(rule) {
+  const [before, after] = rule.split(THIEF_MARK);
+  if (after === undefined) return el('li', {}, rule);
+  return el('li', {}, before, el('span', { className: 'thefts' }, THIEF_MARK), after);
+}
 for (const section of document.querySelectorAll('.rules')) {
-  section.append(el('h2', {}, 'The rules'), el('ul', {}, ...RULES.map((rule) => el('li', {}, rule))));
+  section.append(el('h2', {}, 'The rules'), el('ul', {}, ...RULES.map(ruleItem)));
 }
 
 /**
