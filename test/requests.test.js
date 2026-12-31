@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { discordNotifier, requestMessage, userIds } from '../src/discord.js';
-import { hostRequests, networkOf } from '../src/requests.js';
+import { DEFAULT_LIMITS, hostRequests, networkOf, readLimits } from '../src/requests.js';
 import { createApp } from '../src/server.js';
 import { fileStore } from '../src/store.js';
 
@@ -69,6 +69,25 @@ test('one request a day from each place, however the address is dressed up', asy
   assert.equal((await post('requests', ask, '2001:db8:1:2:aaaa::9')).status, 429);
   assert.equal(networkOf('::ffff:3.3.3.3'), '3.3.3.3');
   assert.equal(networkOf('2001:db8::1'), '2001:db8:0:0');
+});
+
+test('the limits can be changed, and bad ones fall back to the usual', async () => {
+  const { warn } = console;
+  const warnings = [];
+  console.warn = (text) => warnings.push(text);
+  assert.deepEqual(readLimits({}), DEFAULT_LIMITS);
+  assert.deepEqual(readLimits({ REQUESTS_PER_NETWORK: '2', REQUESTS_TOTAL: ' 3 ' }), { perNetwork: 2, total: 3 });
+  assert.equal(warnings.length, 0);
+  assert.deepEqual(readLimits({ REQUESTS_PER_NETWORK: '0', REQUESTS_TOTAL: 'lots' }), DEFAULT_LIMITS);
+  assert.equal(warnings.length, 2);
+  console.warn = warn;
+
+  const requests = hostRequests({ secret: 's', notify: async () => {}, reviewUrl: () => 'http://x/review', limits: { perNetwork: 2, total: 3 } });
+  await requests.submit(ask, 'Party', '1.1.1.1');
+  await requests.submit(ask, 'Party', '1.1.1.1');
+  await assert.rejects(requests.submit(ask, 'Party', '1.1.1.1'), /today's limit/);
+  await requests.submit(ask, 'Party', '2.2.2.2');
+  await assert.rejects(requests.submit(ask, 'Party', '3.3.3.3'), /a lot of requests/);
 });
 
 test('mistakes in a request are explained and do not use up the day', async () => {

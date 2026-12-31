@@ -7,7 +7,23 @@ const LINK_LASTS_MS = 30 * DAY_MS;
 const MAX_EMAIL_LENGTH = 100;
 const MAX_NOTE_LENGTH = 300;
 const MAX_URL_LENGTH = 1800; // a Discord message holds 2000 characters
-const MAX_PER_DAY = 25; // from everybody together, so nobody can flood the inbox
+
+/** Requests allowed in a day. The total stops anybody flooding the reviewers from many places. */
+export const DEFAULT_LIMITS = { perNetwork: 1, total: 25 };
+
+/** The limits from the settings, using the default for any that's missing or isn't a whole number above zero. */
+export function readLimits({ REQUESTS_PER_NETWORK, REQUESTS_TOTAL }) {
+  const read = (name, value, fallback) => {
+    if (!value?.trim()) return fallback;
+    if (/^[1-9]\d{0,5}$/.test(value.trim())) return Number(value);
+    console.warn(`${name} has to be a whole number above zero, so it's ${fallback} for now.`);
+    return fallback;
+  };
+  return {
+    perNetwork: read('REQUESTS_PER_NETWORK', REQUESTS_PER_NETWORK, DEFAULT_LIMITS.perNetwork),
+    total: read('REQUESTS_TOTAL', REQUESTS_TOTAL, DEFAULT_LIMITS.total),
+  };
+}
 
 /**
  * Requests to host a game. Nothing is stored: the whole request travels in the review
@@ -17,8 +33,9 @@ const MAX_PER_DAY = 25; // from everybody together, so nobody can flood the inbo
  * @param secret    signs the links; changing it cancels the ones already sent
  * @param notify    tells the reviewers: async ({ name, email, note, url }) => {}
  * @param reviewUrl () => string, the review page's address
+ * @param limits    see DEFAULT_LIMITS
  */
-export function hostRequests({ secret, notify, reviewUrl, now = Date.now }) {
+export function hostRequests({ secret, notify, reviewUrl, limits = DEFAULT_LIMITS, now = Date.now }) {
   const key = createHmac('sha256', secret).update('white elephant host requests').digest();
   const sign = (data) => createHmac('sha256', key).update(data).digest();
   let accepted = []; // { from, at } for the last day, in memory only
@@ -39,10 +56,10 @@ export function hostRequests({ secret, notify, reviewUrl, now = Date.now }) {
 
       accepted = accepted.filter(({ at }) => now() - at < DAY_MS);
       const from = networkOf(address);
-      if (accepted.some((other) => other.from === from)) {
-        throw tooMany('You can send one request a day. Please try again tomorrow.');
+      if (accepted.filter((other) => other.from === from).length >= limits.perNetwork) {
+        throw tooMany("You've reached today's limit for requests. Please try again tomorrow.");
       }
-      if (accepted.length >= MAX_PER_DAY) throw tooMany('There have been a lot of requests today. Please try again tomorrow.');
+      if (accepted.length >= limits.total) throw tooMany('There have been a lot of requests today. Please try again tomorrow.');
       // Counted before sending, so pressing twice can't send two.
       const entry = { from, at: now() };
       accepted.push(entry);

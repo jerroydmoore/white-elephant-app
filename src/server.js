@@ -32,10 +32,11 @@ const ARCHIVE_AFTER_MS = 24 * HOUR_MS;
  * @param baseUrl  () => string, the app's address without a trailing slash
  * @param notify   tells the reviewers that someone wants to host; see requests.js.
  *                 Without it, nobody can ask.
+ * @param requestLimits  how many requests are allowed in a day; see requests.js
  */
-export function createApp({ store, baseUrl, notify = null }) {
+export function createApp({ store, baseUrl, notify = null, requestLimits }) {
   const adminKey = store.adminKey();
-  const requests = hostRequests({ secret: adminKey, notify, reviewUrl: () => `${baseUrl()}/review` });
+  const requests = hostRequests({ secret: adminKey, notify, reviewUrl: () => `${baseUrl()}/review`, limits: requestLimits });
   // code -> { code, name, hostKey, createdAt, imported, game, screens }, where screens
   // maps each open response to the player id it belongs to, if any.
   const rooms = new Map();

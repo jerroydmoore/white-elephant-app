@@ -118,8 +118,9 @@ Requests aren't saved. Everything is inside the review link, which is signed, wo
 days, and needs no admin key, so don't forward it. Opening it again after approving shows
 the same invite. If you replace the admin key, links already sent stop working.
 
-Each network can send one request a day, and everyone together 25. That's kept in memory, so
-restarting the app resets it.
+Each network can send one request a day, and everyone together 25. Change that with
+`REQUESTS_PER_NETWORK` and `REQUESTS_TOTAL`. The count is kept in memory, so restarting the app
+resets it.
 
 ## How the order works
 
@@ -161,6 +162,8 @@ it has no times, and starts partway through if someone was removed during the ga
 | `DATA_DIR`   | `data`                | Folder for the saved games                       |
 | `DISCORD_TOKEN` | none               | Token of the Discord bot that sends you requests to host |
 | `NOTIFY_USER_IDS` | none             | Discord user IDs to message, separated by commas |
+| `REQUESTS_PER_NETWORK` | `1`         | Requests to host that one network can send in a day |
+| `REQUESTS_TOTAL` | `25`              | Requests to host allowed in a day, from everyone together |
 
 ## Hosting it online
 
