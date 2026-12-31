@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1b2f73" />
+    <title>White Elephant</title>
+    <link rel="icon" href="favicon.svg" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="guest">
+    <main>
+      <form id="find" class="join">
+        <h1>White Elephant</h1>
+        <p>Scan the QR code on the big screen, or type the game's code.</p>
+        <label for="code">Game code</label>
+        <input id="code" class="code" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" required />
+        <p id="error" class="error" role="alert"></p>
+        <button class="primary">Go to the game</button>
+      </form>
+    </main>
+    <footer class="credits">
+      <p>© 2026 Jerroyd Moore</p>
+      <a href="https://github.com/jerroydmoore/white-elephant-app" target="_blank" rel="noopener">View on GitHub</a>
+    </footer>
+    <script type="module" src="landing.js"></script>
+  </body>
+</html>

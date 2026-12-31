@@ -1,7 +1,7 @@
-import { el, giftLabel, post, request } from './common.js';
+import { el, giftLabel, post, request, storageKey } from './common.js';
 
 // Host mode: the ordinary player page, opened at /host, with controls for running the turns.
-const STORAGE_KEY = 'white-elephant-host';
+const STORAGE_KEY = storageKey('host');
 const $ = (id) => document.getElementById(id);
 const hosting = location.pathname.endsWith('/host');
 
@@ -90,14 +90,6 @@ if (hosting) {
     } catch (error) {
       $('edit-error').textContent = error.message;
     }
-  });
-  $('reset').addEventListener('click', async () => {
-    const yes = await confirmFirst({
-      title: 'Start a new game?',
-      detail: 'This clears everyone, their cards and the gifts. People will need to join again.',
-      yes: 'Clear and start over',
-    });
-    if (yes) send('reset');
   });
   $('invite').addEventListener('click', () =>
     attempt(async () => {

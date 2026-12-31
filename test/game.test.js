@@ -154,8 +154,6 @@ test('steals are counted per person, and follow them to their next gift', () => 
   game.open('Lamp'); // Ana
   steal(game, 'Socks'); // Ana's final steal counts too
   assert.deepEqual(thefts(), { Cy: 1, Ana: 1, Ben: 2 });
-  game.reset();
-  assert.deepEqual(game.thefts, {});
 });
 
 test('someone who was just robbed cannot take the same gift straight back', () => {
@@ -273,8 +271,6 @@ test('joining closes once the final steals start, and when the game is over', ()
   assert.equal(game.view().canJoin, false);
   assert.throws(() => game.join('Late'), /game is over/);
   assert.equal(game.players.length, 3);
-  game.reset();
-  assert.equal(game.view().canJoin, true);
 });
 
 test('renaming a gift fixes it everywhere, even in the undo steps', () => {
@@ -399,11 +395,30 @@ test('removing someone takes their gift and passes on their turn', () => {
   assert.throws(() => game.back(), GameError);
 });
 
-test('a new game clears everything', () => {
-  const game = started({ Ana: 1 });
+test('the log follows the game, leaving out undone moves', () => {
+  const game = started({ Ana: 1, Ben: 2 });
+  const log = () => game.events.map((e) => [e.type, e.player, e.gift].filter(Boolean).join(' '));
   game.open('Mug');
-  game.reset();
-  assert.deepEqual(game.toJSON(), new Game().toJSON());
+  steal(game, 'Mug');
+  game.join('Late');
+  game.back(); // takes back the steal, but Late is still here
+  assert.deepEqual(log(), ['start', 'open Ana Mug', 'join Late']);
+  game.rename(game.gifts[0].id, 'Cup');
+  game.open('Socks');
+  game.open('Lamp');
+  assert.equal(game.finishedAt, null);
+  game.keep();
+  assert.ok(game.finishedAt);
+  game.back();
+  assert.equal(game.finishedAt, null);
+  steal(game, 'Socks');
+  assert.deepEqual(log().slice(1), ['open Ana Cup', 'join Late', 'open Ben Socks', 'open Late Lamp', 'steal Ana Socks']);
+  assert.equal(game.events.at(-1).swap, 'Cup');
+  game.keep();
+  game.remove('Late');
+  assert.equal(log().at(-1), 'remove Late Lamp');
+  game.back(); // no undo steps left, so back to the first person's choice
+  assert.ok(!log().includes('keep Ben Cup'));
 });
 
 test('a saved game picks up where it left off', () => {

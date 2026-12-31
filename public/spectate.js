@@ -24,7 +24,7 @@ function render({ players, gifts, current, robbed, next, final, finalNext, phase
     $('qr').dataset.url = joinUrl;
     $('qr').src = `qr.svg?for=${encodeURIComponent(joinUrl)}`;
     $('join-url').href = joinUrl;
-    $('join-url').textContent = joinUrl.replace(/^https?:\/\//, '');
+    $('join-url').textContent = joinUrl.replace(/^https?:\/\/|\/$/g, '');
   }
   // Nothing to scan once joining closes, so the gifts get the whole screen.
   document.querySelector('aside').hidden = !canJoin;

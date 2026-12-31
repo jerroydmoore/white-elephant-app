@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1b2f73" />
+    <title>White Elephant: history</title>
+    <link rel="icon" href="../../favicon.svg" />
+    <link rel="stylesheet" href="../../styles.css" />
+  </head>
+  <body class="guest">
+    <p id="offline" class="offline" role="status" hidden>Connection lost. Trying again…</p>
+    <main>
+      <h1 id="title"></h1>
+      <p id="when" class="note"></p>
+      <section id="gifts-section" class="gifts" hidden>
+        <h2 id="gifts-title"></h2>
+        <ul id="gifts"></ul>
+      </section>
+      <section class="gifts">
+        <h2>What happened</h2>
+        <p id="gap" class="note" hidden></p>
+        <ol id="events" class="events"></ol>
+      </section>
+    </main>
+    <footer class="credits">
+      <p>© 2026 Jerroyd Moore</p>
+      <a href="https://github.com/jerroydmoore/white-elephant-app" target="_blank" rel="noopener">View on GitHub</a>
+    </footer>
+    <script type="module" src="../../history.js"></script>
+  </body>
+</html>

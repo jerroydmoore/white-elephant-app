@@ -15,6 +15,12 @@ const RULES = [
   'After the last turn, the first player can steal or keep. Anyone robbed then chooses too, until someone keeps.',
 ];
 
+/** The game this page belongs to, from its address: /g/K7QM/... */
+export const gameCode = location.pathname.match(/\/g\/(\w+)\//)?.[1].toUpperCase();
+
+/** Where this browser keeps its 'player' id or 'host' key. Each game has its own. */
+export const storageKey = (kind, code = gameCode) => `white-elephant-${kind}:${code}`;
+
 /** el('p', { className: 'x' }, 'text', child) builds a DOM node; text is never parsed as HTML. */
 export function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);

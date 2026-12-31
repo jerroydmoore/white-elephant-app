@@ -47,6 +47,17 @@ input {
   background: var(--card);
   color: var(--ink);
 }
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.button:hover { border-color: currentColor; }
 .error { color: #ffc2b8; font-weight: 600; }
 .note { color: var(--muted); }
 .offline {
@@ -164,6 +175,21 @@ a { color: inherit; text-underline-offset: 3px; }
 .gifts ul { padding: 0; list-style: none; }
 .gifts li { padding: 8px 0; font-size: 17px; overflow-wrap: anywhere; }
 .guest .rules { margin-top: 32px; font-size: 17px; }
+
+/* Landing, admin and history */
+.join input.code { font-size: 28px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; }
+.guest .admin { max-width: 720px; }
+.admin h1, #title { font-size: 38px; overflow-wrap: anywhere; }
+.admin .add { margin: 24px 0 8px; }
+.games { padding: 0; list-style: none; }
+.games li { padding: 20px 0; border-top: 1px solid var(--line); }
+.games h2 { font-size: 22px; overflow-wrap: anywhere; }
+.games p { margin: 4px 0 14px; color: var(--muted); }
+.games div { display: flex; flex-wrap: wrap; gap: 8px; }
+.games .button, .games button { min-height: 44px; padding: 0 14px; font-size: 15px; }
+.events { padding: 0; }
+.events li { display: flex; gap: 12px; padding: 8px 0; font-size: 17px; overflow-wrap: anywhere; }
+.events time { flex: none; width: 5em; color: var(--muted); font-size: 15px; line-height: 1.7; }
 
 /* Who is up now, on both screens. */
 .now { display: flex; align-items: center; gap: 24px; }

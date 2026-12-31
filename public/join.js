@@ -1,8 +1,8 @@
-import { cardFace, cardName, giftItems, post, watchGame } from './common.js';
+import { cardFace, cardName, giftItems, post, storageKey, watchGame } from './common.js';
 import { renderHost } from './host.js';
 import { renderTurn } from './turn.js';
 
-const STORAGE_KEY = 'white-elephant-player';
+const STORAGE_KEY = storageKey('player');
 const $ = (id) => document.getElementById(id);
 
 let myId = localStorage.getItem(STORAGE_KEY);
@@ -35,6 +35,7 @@ function render() {
   $('gifts-section').hidden = !gifts.length;
   $('gifts').replaceChildren(...giftItems(gifts));
 
+  $('story').hidden = phase !== 'finished';
   $('join').hidden = Boolean(me) || !canJoin;
   $('closed').hidden = Boolean(me) || canJoin;
   $('closed-text').textContent =

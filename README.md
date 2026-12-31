@@ -13,13 +13,18 @@ npm install
 npm start
 ```
 
-The terminal prints a link for each screen:
+The terminal prints an **admin link**. Open it and create a game, which gets its own
+four-character code, such as `K7QM`. The app keeps every game, so you can look back at
+past ones.
 
-| Screen    | Address     | What it's for                                                                 |
-| --------- | ----------- | ----------------------------------------------------------------------------- |
-| Player    | `/`         | Join, see your card and how many people are ahead. The QR code opens this.     |
-| Spectate  | `/spectate` | For a TV or laptop: the QR code, who's up, who's next, and adding people without a phone. |
-| Host      | `/host`     | The player screen plus turn controls. Needs the full link with the host key.   |
+| Screen    | Address            | What it's for                                                           |
+| --------- | ------------------ | ----------------------------------------------------------------------- |
+| Landing   | `/`                | Type a game's code. The QR code skips this.                             |
+| Player    | `/g/K7QM/`         | Join, see your card and how many people are ahead. The QR code opens this. |
+| Spectate  | `/g/K7QM/spectate` | For a TV or laptop: the QR code, who's up, who's next, and adding people without a phone. |
+| Host      | `/g/K7QM/host`     | The player screen plus turn controls. Needs the full link, with that game's host key. |
+| History   | `/g/K7QM/history`  | Who got what, and every move with its time.                             |
+| Admin     | `/admin`           | Create, rename and delete games. Needs the full link, with the admin key. |
 
 You can have as many hosts as you like. To add one, open **Host tools** on a host's
 screen and choose **Invite another host**, then have them scan the code. Hosts can
@@ -77,8 +82,24 @@ stolen twice are grayed out. 🥷2 after a name means that person has stolen twi
 - Someone who joins while the first player is still deciding on the final steal takes
   their turn first. Joining closes once that first steal is made, or the game is over.
 
-The game is saved in `data/game.json`, so restarting the app picks up where you
-left off. **New game**, under **Host tools**, clears it.
+## Saved games
+
+Everything is plain JSON in the data folder, so restarting the app picks up where you
+left off:
+
+| File                       | What it holds                                                  |
+| -------------------------- | -------------------------------------------------------------- |
+| `games/K7QM.json`          | One game: its players, gifts, moves and host key               |
+| `games/deleted/`           | Deleted games. To restore one, move it back and restart the app. |
+| `admin.json`               | The admin key. To replace the key, delete this file and restart. |
+
+A day after a game ends it's archived: it can't be undone any more, but hosts can still
+fix typos in gift names. That drops the undo steps, which are most of a game's size.
+
+Earlier versions kept a single game in `game.json`. If that file is there when the app
+starts, it's imported as a game called "First game" and renamed to `game.json.imported`.
+Old links and phones carry on working. Its history is worked out from the undo steps, so
+it has no times, and starts partway through if someone was removed during the game.
 
 ## Settings
 
@@ -86,7 +107,7 @@ left off. **New game**, under **Host tools**, clears it.
 | ------------ | --------------------- | ------------------------------------------------ |
 | `PORT`       | `3000`                | Port to listen on                                |
 | `PUBLIC_URL` | your computer's Wi-Fi address | Address for the QR code, if you host it online |
-| `DATA_FILE`  | `data/game.json`      | Where the game is saved                          |
+| `DATA_DIR`   | `data`                | Folder for the saved games                       |
 
 ## Hosting it online
 
@@ -95,10 +116,11 @@ docker build -t white-elephant .
 docker run -p 3000:3000 -v white-elephant:/data -e PUBLIC_URL=https://example.com/party white-elephant
 ```
 
-The game is saved in `/data`, and the host link is printed in the container's log. To
+Games are saved in `/data`, and the admin link is printed in the container's log. To
 serve the app under a sub-path, have the proxy strip the prefix and redirect the bare
 path to one ending in a slash (`/party` to `/party/`), because the pages use relative
-links. Anyone with the address can join, so share it only with your guests.
+links. Anyone with a game's code can join it and see its history, so share it only with
+your guests.
 
 ## Development
 

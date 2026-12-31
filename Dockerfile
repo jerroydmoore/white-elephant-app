@@ -9,9 +9,9 @@ RUN npm ci --omit=dev --no-audit --no-fund
 COPY src ./src
 COPY public ./public
 
-# The saved game. Mount a volume here to keep it.
+# The saved games. Mount a volume here to keep it.
 RUN install -d -o node -g node /data
-ENV DATA_FILE=/data/game.json PORT=3000
+ENV DATA_DIR=/data PORT=3000
 VOLUME /data
 
 USER node

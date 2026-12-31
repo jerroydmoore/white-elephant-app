@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1b2f73" />
+    <title>White Elephant: admin</title>
+    <link rel="icon" href="favicon.svg" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="guest">
+    <main class="admin">
+      <h1>Games</h1>
+      <p id="locked" class="note" hidden>Open the admin link to manage games. The app prints it when it starts.</p>
+      <div id="manage" hidden>
+        <form id="create" class="add">
+          <label for="new-name">New game</label>
+          <div>
+            <input id="new-name" maxlength="40" autocomplete="off" placeholder="2027 party" required />
+            <button class="primary">Create</button>
+          </div>
+        </form>
+        <p id="error" class="error" role="alert"></p>
+        <ul id="games" class="games"></ul>
+      </div>
+    </main>
+
+    <dialog id="rename-dialog">
+      <form id="rename-form">
+        <h2>Rename this game</h2>
+        <label for="rename-name">Name</label>
+        <input id="rename-name" maxlength="40" autocomplete="off" required />
+        <p id="rename-error" class="error" role="alert"></p>
+        <menu>
+          <button type="button" id="rename-cancel">Cancel</button>
+          <button class="primary">Save</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog id="delete-dialog">
+      <form id="delete-form">
+        <h2 id="delete-title"></h2>
+        <p>Its links stop working, and it leaves this list.</p>
+        <p id="delete-error" class="error" role="alert"></p>
+        <menu>
+          <button type="button" id="delete-cancel">Cancel</button>
+          <button class="primary">Delete</button>
+        </menu>
+      </form>
+    </dialog>
+    <footer class="credits">
+      <p>© 2026 Jerroyd Moore</p>
+      <a href="https://github.com/jerroydmoore/white-elephant-app" target="_blank" rel="noopener">View on GitHub</a>
+    </footer>
+    <script type="module" src="admin.js"></script>
+  </body>
+</html>

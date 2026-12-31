@@ -5,6 +5,7 @@ export const MAX_NAME_LENGTH = 24;
 export const MAX_GIFT_LENGTH = 40;
 export const MAX_STEALS = 2;
 
+const MOVES = ['start', 'open', 'steal', 'keep']; // each can be undone
 const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 const SUITS = ['clubs', 'diamonds', 'hearts', 'spades'];
 
@@ -48,10 +49,13 @@ function giftName(rawName) {
  *          and the person robbed (see above) chooses next. Keeping a gift ends it.
  * gifts:   { id, name, holderId, steals }, in the order they were opened.
  * thefts:  how many gifts each player has stolen, by player id.
- * history: what back() returns to, one entry per start, open or steal.
+ * history: what back() returns to, one entry per start, open, steal or keep.
+ * events:  the story of the game, oldest first: { type, at, player, ... }. Moves that
+ *          were undone are taken out again. `at` is null when the time isn't known.
+ * archived: a finished game that can't be undone or changed, apart from fixing typos.
  */
 export class Game {
-  constructor(saved = {}, random = randomInt) {
+  constructor(saved = {}, random = randomInt, now = Date.now) {
     this.phase = saved.phase ?? 'lobby';
     this.turn = saved.turn ?? null;
     this.robbed = saved.robbed ?? null;
@@ -60,12 +64,16 @@ export class Game {
     this.thefts = saved.thefts ?? {};
     this.players = saved.players ?? [];
     this.history = saved.history ?? [];
+    this.events = saved.events ?? [];
+    this.finishedAt = saved.finishedAt ?? null;
+    this.archived = saved.archived ?? false;
     this.random = random;
+    this.now = now;
   }
 
   toJSON() {
-    const { phase, turn, robbed, final, gifts, thefts, players, history } = this;
-    return { phase, turn, robbed, final, gifts, thefts, players, history };
+    const { phase, turn, robbed, final, gifts, thefts, players, history, events, finishedAt, archived } = this;
+    return { phase, turn, robbed, final, gifts, thefts, players, history, events, finishedAt, archived };
   }
 
   get current() {
@@ -159,6 +167,7 @@ export class Game {
 
     const player = { id: randomUUID(), name, position: this.#draw() };
     this.players.push(player);
+    this.#log('join', { player: name });
 
     // The first person hasn't made their final choice yet, so the newcomer goes before it.
     if (this.final === 'now') {
@@ -174,6 +183,7 @@ export class Game {
     this.#remember();
     this.phase = 'playing';
     this.turn = this.#ordered()[0].position;
+    this.#log('start');
   }
 
   /** The current player unwraps a new gift, which ends their turn. */
@@ -182,7 +192,9 @@ export class Game {
     if (this.final === 'now') throw new GameError('The final steal is a swap, so there are no new gifts to open.');
     const name = giftName(rawName);
     this.#remember();
-    this.gifts.push({ id: randomUUID(), name, holderId: player.id, steals: 0 });
+    const gift = { id: randomUUID(), name, holderId: player.id, steals: 0 };
+    this.gifts.push(gift);
+    this.#log('open', { player: player.name, gift: name, giftId: gift.id });
     this.#advance();
   }
 
@@ -198,8 +210,15 @@ export class Game {
     const problem = this.#whyNotSteal(gift);
     if (problem) throw new GameError(problem);
     this.#remember();
+    const given = this.final === 'now' ? this.gifts.find((g) => g.holderId === player.id) : null;
+    this.#log('steal', {
+      player: player.name,
+      from: this.players.find((p) => p.id === gift.holderId)?.name,
+      gift: gift.name,
+      giftId: gift.id,
+      ...(given && { swap: given.name, swapId: given.id }),
+    });
     if (this.final === 'now') {
-      const given = this.gifts.find((g) => g.holderId === player.id);
       if (given) given.holderId = gift.holderId;
     }
     this.robbed = { id: gift.holderId, by: player.name, gift: gift.name, giftId: gift.id };
@@ -211,9 +230,11 @@ export class Game {
 
   /** Whoever is up in the final steals sticks with their gift, which ends the game. */
   keep() {
-    this.#requireCurrent();
+    const player = this.#requireCurrent();
     if (this.final !== 'now') throw new GameError('Open a new gift or steal one.');
     this.#remember();
+    const gift = this.gifts.find((g) => g.holderId === player.id);
+    this.#log('keep', { player: player.name, gift: gift?.name, giftId: gift?.id });
     this.#finish();
   }
 
@@ -225,11 +246,15 @@ export class Game {
     if (!this.history.length && this.#canReopen()) {
       this.phase = 'playing';
       this.final = 'now';
+      this.finishedAt = null;
+      this.#unlogMove(['keep']);
       return;
     }
     const previous = this.history.pop();
     if (!previous) throw new GameError("There's nothing to go back to.");
     Object.assign(this, previous);
+    this.finishedAt = null;
+    this.#unlogMove(MOVES);
   }
 
   /** Fix a typo. The undo steps are corrected too, so back() can't bring it back. */
@@ -240,12 +265,18 @@ export class Game {
       for (const gift of step.gifts) if (gift.id === giftId) gift.name = name;
       if (step.robbed?.giftId === giftId) step.robbed = { ...step.robbed, gift: name };
     }
+    for (const event of this.events) {
+      if (event.giftId === giftId) event.gift = name;
+      if (event.swapId === giftId) event.swap = name;
+    }
   }
 
   /** By name, which is unique, because ids are private to each player. */
   remove(name) {
     const player = this.players.find((p) => p.name === name);
     if (!player) throw new GameError('That person has already been removed.');
+    if (this.archived) throw new GameError("This game is archived, so people can't be removed.");
+    this.#log('remove', { player: name, gift: this.gifts.find((g) => g.holderId === player.id)?.name });
     if (player === this.current) {
       if (this.final !== 'now') this.#advance();
       else if (this.robbed) this.#finish();
@@ -258,8 +289,11 @@ export class Game {
     this.history = [];
   }
 
-  reset() {
-    Object.assign(this, new Game({}, this.random));
+  /** Close a finished game for good, dropping the undo steps, which are most of its size. */
+  archive() {
+    if (this.phase !== 'finished') throw new GameError("The game isn't over yet.");
+    this.history = [];
+    this.archived = true;
   }
 
   /** Why the current player can't steal this gift, or null if they can. */
@@ -269,6 +303,16 @@ export class Game {
     if (gift.holderId === id) return `${name} already has that gift.`;
     if (gift.id === this.robbed?.giftId) return `${name} just lost that gift, so they can't steal it straight back.`;
     return null;
+  }
+
+  #log(type, details = {}) {
+    this.events.push({ type, at: this.now(), ...details });
+  }
+
+  /** Drop the latest move if it's one of these. Joins and removals since then still happened. */
+  #unlogMove(types) {
+    const last = this.events.map((e) => MOVES.includes(e.type)).lastIndexOf(true);
+    if (types.includes(this.events[last]?.type)) this.events.splice(last, 1);
   }
 
   #requireCurrent() {
@@ -298,10 +342,11 @@ export class Game {
     this.phase = 'finished';
     this.robbed = null;
     this.final = 'done';
+    this.finishedAt = this.now();
   }
 
   #canReopen() {
-    return this.phase === 'finished' && this.players.length > 0;
+    return this.phase === 'finished' && !this.archived && this.players.length > 0;
   }
 
   #anyToSteal() {

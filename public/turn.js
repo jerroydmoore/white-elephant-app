@@ -1,9 +1,9 @@
-import { el, giftLabel, post } from './common.js';
+import { el, giftLabel, post, storageKey } from './common.js';
 
 // Recording a turn, shared by the current player's screen and the host bar.
 // Clicking a [data-turn] button opens its dialog; the server then moves the game on.
-const PLAYER_KEY = 'white-elephant-player';
-const HOST_KEY = 'white-elephant-host';
+const PLAYER_KEY = storageKey('player');
+const HOST_KEY = storageKey('host');
 const $ = (id) => document.getElementById(id);
 
 let state = null;

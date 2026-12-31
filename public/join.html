@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#1b2f73" />
     <title>White Elephant</title>
-    <link rel="icon" href="favicon.svg" />
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="icon" href="../../favicon.svg" />
+    <link rel="stylesheet" href="../../styles.css" />
   </head>
   <body class="guest">
     <p id="offline" class="offline" role="status" hidden>Connection lost. Trying again…</p>
@@ -34,6 +34,8 @@
         <p id="note" class="note"></p>
       </section>
 
+      <p id="story" class="watch" hidden><a href="history">See how the game went</a></p>
+
       <section id="now" class="now" hidden>
         <div id="now-card"></div>
         <h2 id="now-title"></h2>
@@ -58,7 +60,7 @@
         <summary>Host tools</summary>
         <div class="actions">
           <button id="invite">Invite another host</button>
-          <button id="reset">New game</button>
+          <a class="button" href="history">History</a>
         </div>
         <form id="add" class="add">
           <label for="add-name">Add player</label>
@@ -166,6 +168,6 @@
         <menu><button class="primary">Done</button></menu>
       </form>
     </dialog>
-    <script type="module" src="join.js"></script>
+    <script type="module" src="../../join.js"></script>
   </body>
 </html>
