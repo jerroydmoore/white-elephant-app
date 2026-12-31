@@ -85,7 +85,7 @@ test('the limits can be changed, and bad ones fall back to the usual', async () 
   const requests = hostRequests({ secret: 's', notify: async () => {}, reviewUrl: () => 'http://x/review', limits: { perNetwork: 2, total: 3 } });
   await requests.submit(ask, 'Party', '1.1.1.1');
   await requests.submit(ask, 'Party', '1.1.1.1');
-  await assert.rejects(requests.submit(ask, 'Party', '1.1.1.1'), /today's limit/);
+  await assert.rejects(requests.submit(ask, 'Party', '1.1.1.1'), /too recently/);
   await requests.submit(ask, 'Party', '2.2.2.2');
   await assert.rejects(requests.submit(ask, 'Party', '3.3.3.3'), /a lot of requests/);
 });

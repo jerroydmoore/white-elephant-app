@@ -14,7 +14,7 @@ export function rulesForm(container, { needsLimit = false } = {}) {
     option(id, text, { type: 'number', inputMode: 'numeric', min, max, defaultValue: value, required: true });
 
   const [steals, stealsRow] = number('max-steals', 'Steals before a gift is locked', 1, 10, 2);
-  const [players, playersRow] = number('max-players', needsLimit ? 'Most people who can play' : 'Player limit (optional)', 2, 500);
+  const [players, playersRow] = number('max-players', needsLimit ? 'Max player count' : 'Player limit (optional)', 2, 500);
   const [hasBreak, hasBreakRow] = option('has-break', 'Take breaks', { type: 'checkbox', defaultChecked: true });
   const [after, afterRow] = number('break-after', 'Turns between breaks', 1, 500, 20);
   const [minutes, minutesRow] = number('break-minutes', 'Minutes per break', 1, 60, 10);

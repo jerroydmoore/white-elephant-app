@@ -57,7 +57,7 @@ export function hostRequests({ secret, notify, reviewUrl, limits = DEFAULT_LIMIT
       accepted = accepted.filter(({ at }) => now() - at < DAY_MS);
       const from = networkOf(address);
       if (accepted.filter((other) => other.from === from).length >= limits.perNetwork) {
-        throw tooMany("You've reached today's limit for requests. Please try again tomorrow.");
+        throw tooMany("You've already sent a request too recently.");
       }
       if (accepted.length >= limits.total) throw tooMany('There have been a lot of requests today. Please try again tomorrow.');
       // Counted before sending, so pressing twice can't send two.
