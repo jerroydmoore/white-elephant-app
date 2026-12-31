@@ -14,11 +14,14 @@ const SENTENCES = {
   remove: ({ player, gift }) => [`${player} was removed`, ...(gift ? [', along with ', bold(gift)] : [])],
 };
 
-function eventItem(event) {
-  const item = el('li', {}, el('span', {}, ...SENTENCES[event.type](event)));
+const isTurn = ({ type }) => ['open', 'steal', 'keep'].includes(type);
+
+/** Turns are numbered. Joining, starting and removing aren't turns, so they have no number. */
+function eventItem(event, turn) {
+  const item = el('li', {}, el('span', { className: 'turn-number' }, turn ? `${turn}.` : ''), el('span', {}, ...SENTENCES[event.type](event)));
   if (event.at) {
     const time = new Date(event.at);
-    item.prepend(el('time', { dateTime: time.toISOString() }, time.toLocaleTimeString(undefined, { timeStyle: 'short' })));
+    item.append(el('time', { dateTime: time.toISOString() }, time.toLocaleTimeString(undefined, { timeStyle: 'short' })));
   }
   return item;
 }
@@ -45,7 +48,9 @@ async function render({ gifts, phase }) {
     ? "The earliest moves weren't saved, so this starts partway through."
     : "Times weren't recorded for this game.";
   const told = events.filter(({ type }) => SENTENCES[type]);
-  $('events').replaceChildren(...told.map(eventItem));
+  let turns = 0;
+  $('events').replaceChildren(...told.map((event) => eventItem(event, isTurn(event) ? (turns += 1) : null)));
+  $('events-title').textContent = turns ? `What happened in ${turns} ${turns === 1 ? 'turn' : 'turns'}` : 'What happened';
   if (!told.length) $('events').append(el('li', {}, 'Nothing yet.'));
 }
 

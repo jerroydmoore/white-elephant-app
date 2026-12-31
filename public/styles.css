@@ -189,7 +189,8 @@ a { color: inherit; text-underline-offset: 3px; }
 .games .button, .games button { min-height: 44px; padding: 0 14px; font-size: 15px; }
 .events { padding: 0; }
 .events li { display: flex; gap: 12px; padding: 8px 0; font-size: 17px; overflow-wrap: anywhere; }
-.events time { flex: none; width: 5em; color: var(--muted); font-size: 15px; line-height: 1.7; }
+.events .turn-number { flex: none; width: 1.8em; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.events time { flex: none; margin-left: auto; color: var(--muted); font-size: 15px; line-height: 1.7; }
 
 /* Who is up now, on both screens. */
 .now { display: flex; align-items: center; gap: 24px; }

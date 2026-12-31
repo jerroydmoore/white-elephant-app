@@ -280,6 +280,20 @@ test('game.json is imported once, with its moves worked out from the undo steps'
   assert.deepEqual(state.gifts, game.view().gifts.map((gift) => ({ ...gift, canSteal: false })));
   assert.equal(state.me.name, 'Ana'); // phones keep working
 
+  // A later version saved an empty count of steals, before and after the import.
+  const file = join(place, 'games', `${newCode}.json`);
+  const damaged = JSON.parse(readFileSync(file, 'utf8'));
+  damaged.game.thefts = {};
+  writeFileSync(file, JSON.stringify(damaged));
+  const { site: repaired } = await startApp(place);
+  assert.deepEqual((await stateAt(`${repaired}/g/${newCode}`)).gifts, state.gifts);
+  const empty = newFolder();
+  const uncounted = JSON.parse(original);
+  uncounted.game.thefts = {};
+  writeFileSync(join(empty, 'game.json'), JSON.stringify(uncounted));
+  const fresh = await startApp(empty);
+  assert.deepEqual((await stateAt(`${fresh.site}/g/${fresh.listGames()[0].code}`)).gifts, state.gifts);
+
   // The original is kept, and starting again doesn't import it twice.
   assert.equal(readFileSync(join(place, 'game.json.imported'), 'utf8'), original);
   assert.ok(!readdirSync(place).includes('game.json'));

@@ -22,7 +22,7 @@ past ones.
 | Landing   | `/`                | Type a game's code. The QR code skips this.                             |
 | Player    | `/g/K7QM/`         | Join, see your card and how many people are ahead. The QR code opens this. |
 | Spectate  | `/g/K7QM/spectate` | For a TV or laptop: the QR code, who's up, who's next, and adding people without a phone. |
-| History   | `/g/K7QM/history`  | Who got what, and every move with its time.                             |
+| History   | `/g/K7QM/history`  | Who got what, and every turn, numbered, with its time.                             |
 | Admin     | `/admin`           | Create, rename and delete games. Needs the full link, with the admin key. |
 
 Hosts use the player screen too, with turn controls added. Opening a game's host link once,
