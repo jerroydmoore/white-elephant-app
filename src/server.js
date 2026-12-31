@@ -41,19 +41,29 @@ export function createApp({ store, baseUrl }) {
     return room;
   };
 
-  const save = ({ screens, ...record }) => store.save(record);
+  const save = ({ screens, breakTimer, ...record }) => store.save(record);
   const messageFor = (room, playerId) => {
     const { game } = room;
     const state = { ...game.view(), me: game.viewFor(playerId), joinUrl: gameUrl(room) };
     return `data: ${JSON.stringify(state)}\n\n`;
   };
+  const broadcast = (room) => {
+    for (const [screen, playerId] of room.screens) screen.write(messageFor(room, playerId));
+  };
   const changed = (room) => {
     save(room);
-    for (const [screen, playerId] of room.screens) screen.write(messageFor(room, playerId));
+    broadcast(room);
+    watchBreak(room);
+  };
+  // Tell every screen when the break runs out.
+  const watchBreak = (room) => {
+    clearTimeout(room.breakTimer);
+    const { breakLeft } = room.game;
+    if (breakLeft !== null) room.breakTimer = setTimeout(() => broadcast(room), breakLeft + 50).unref();
   };
   const gameUrl = ({ code }) => `${baseUrl()}/g/${code}/`;
 
-  for (const record of store.loadAll()) open(restoreThefts(record));
+  for (const record of store.loadAll()) watchBreak(open(restoreThefts(record)));
   try {
     importOld();
   } catch (error) {
@@ -134,6 +144,7 @@ export function createApp({ store, baseUrl }) {
       const room = findRoom(code);
       store.remove(room.code);
       rooms.delete(room.code);
+      clearTimeout(room.breakTimer);
       for (const screen of room.screens.keys()) screen.end();
     },
   };
@@ -166,6 +177,7 @@ export function createApp({ store, baseUrl }) {
       game.back();
     },
     remove: (game, { name }) => game.remove(name),
+    break: (game, { minutes }) => game.changeBreak(minutes),
     rename: (game, { giftId, name }) => game.rename(giftId, name),
   };
 

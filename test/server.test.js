@@ -233,6 +233,31 @@ test('a game is archived a day after it ends', async () => {
   assert.equal((await postTo(`${there}/g/LDER/api/host/rename`, { giftId: gift.id, name: 'Cup' }, asKeeper)).status, 200);
 });
 
+test('hosts control the break, and every screen hears when it runs out', async () => {
+  const place = newFolder();
+  const game = new Game();
+  for (let i = 0; i < 25; i += 1) game.join(`P${i}`);
+  game.start();
+  for (let i = 0; i < 20; i += 1) game.open(`Gift ${i}`);
+  fileStore(place).save({ code: 'BRKS', name: 'Break', hostKey: 'k', game });
+  const { site: there } = await startApp(place);
+  const url = `${there}/g/BRKS`;
+  const change = (minutes, headers = { 'x-host-key': 'k' }) => postTo(`${url}/api/host/break`, { minutes }, headers);
+  assert.ok((await stateAt(url)).breakLeft > 9 * 60_000);
+  assert.equal((await change(0, {})).status, 403);
+  assert.equal((await change(5)).status, 200);
+
+  const abort = new AbortController();
+  const reader = (await fetch(`${url}/api/events`, { signal: abort.signal })).body.getReader();
+  const next = async () => JSON.parse(new TextDecoder().decode((await reader.read()).value).match(/^data: (.*)$/m)[1]);
+  assert.ok((await next()).breakLeft <= 5 * 60_000);
+  assert.equal((await change(0.005)).status, 200); // 0.3 seconds
+  assert.ok((await next()).breakLeft <= 300);
+  assert.equal((await next()).breakLeft, null);
+  abort.abort();
+  assert.equal((await change(0)).status, 400);
+});
+
 /** What an earlier version saved: no log of moves, and only one game. */
 function oldSave(game, key = 'old-host-key') {
   const { events, finishedAt, archived, ...rest } = JSON.parse(JSON.stringify(game));

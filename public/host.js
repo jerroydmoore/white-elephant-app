@@ -1,4 +1,4 @@
-import { el, giftLabel, post, request, storageKey } from './common.js';
+import { el, giftItems, post, request, storageKey } from './common.js';
 
 // Controls for running the turns, added to the player page on phones that have the host key.
 const STORAGE_KEY = storageKey('host');
@@ -62,6 +62,16 @@ async function remove(name) {
   if (yes) send('remove', { name });
 }
 
+function editableGift(gift) {
+  const [item] = giftItems([gift]);
+  const button = el('button', { type: 'button' }, 'Edit');
+  button.setAttribute('aria-label', `Edit ${gift.name}`);
+  button.addEventListener('click', () => edit(gift));
+  item.classList.add('editable');
+  item.append(button);
+  return item;
+}
+
 function edit({ id, name, holder }) {
   editing = id;
   $('edit-title').textContent = `Edit ${holder}'s gift`;
@@ -96,6 +106,22 @@ $('edit-form').addEventListener('submit', async (event) => {
     $('edit-error').textContent = error.message;
   }
 });
+$('break-skip').addEventListener('click', () => send('break', { minutes: 0 }));
+$('break-change').addEventListener('click', () => {
+  $('break-minutes').value = Math.ceil(state.breakLeft / 60_000);
+  $('break-error').textContent = '';
+  $('break-dialog').showModal();
+});
+$('break-cancel').addEventListener('click', () => $('break-dialog').close());
+$('break-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  try {
+    await post('api/host/break', { minutes: Number($('break-minutes').value) }, hostHeaders());
+    $('break-dialog').close();
+  } catch (error) {
+    $('break-error').textContent = error.message;
+  }
+});
 $('invite').addEventListener('click', () =>
   attempt(async () => {
     const { svg } = await request('api/host/invite', { headers: hostHeaders() });
@@ -106,7 +132,7 @@ $('invite').addEventListener('click', () =>
 
 export function renderHost(next) {
   state = next;
-  const { players, gifts, phase, current, me } = state;
+  const { players, gifts, phase, current, me, breakLeft } = state;
   const hasKey = Boolean(localStorage.getItem(STORAGE_KEY));
 
   // Without the key there's no bar, unless it has to say that a host link didn't work.
@@ -116,25 +142,20 @@ export function renderHost(next) {
   $('host-tools').hidden = !hasKey;
   $('host-status').textContent = hasKey ? hostStatus(state) : '';
 
+  // Hosts can fix a typo right in the list of gifts.
+  if (hasKey) $('gifts').replaceChildren(...gifts.map(editableGift));
+
+  const onBreak = breakLeft !== null;
+  $('host-break').hidden = !hasKey || !onBreak;
+  if (!onBreak) $('break-dialog').close();
   $('start').hidden = !hasKey || phase !== 'lobby';
   $('start').disabled = !players.length;
   // On a host's own turn, the same two choices are already in the page above.
-  $('host-turn').hidden = !hasKey || phase !== 'playing' || current.name === me?.name;
+  $('host-turn').hidden = !hasKey || phase !== 'playing' || onBreak || current.name === me?.name;
   $('back').hidden = !hasKey || !state.canGoBack;
   $('back').textContent = phase === 'finished' ? 'Undo game over' : 'Back';
 
   $('add').hidden = !state.canJoin;
-  $('edit-section').hidden = !gifts.length;
-  $('editable').replaceChildren(
-    ...gifts.map((gift) => {
-      const button = el('button', { type: 'button' }, 'Edit');
-      button.setAttribute('aria-label', `Edit ${gift.name}`);
-      button.addEventListener('click', () => edit(gift));
-      const label = giftLabel(gift);
-      label.classList.add('name');
-      return el('li', {}, label, button);
-    }),
-  );
   $('remove-section').hidden = !players.length;
   $('removable').replaceChildren(
     ...players.map(({ name }) => {
@@ -146,9 +167,10 @@ export function renderHost(next) {
   );
 }
 
-function hostStatus({ players, current, next, final, finalNext, phase }) {
+function hostStatus({ players, current, next, final, finalNext, phase, breakLeft }) {
   if (phase === 'finished') return 'The game is over';
   if (phase === 'lobby') return players.length ? `${players.length} in the game` : 'Waiting for players';
+  if (breakLeft !== null) return `On a break. Next: ${current.name}`;
   if (final) return `${current.name} can steal or keep`;
   if (finalNext) return `${current.name} is up. Next: ${finalNext}, final steal`;
   return next ? `${current.name} is up. Next: ${next}` : `${current.name} is up. No one left after this`;

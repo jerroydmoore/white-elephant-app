@@ -4,8 +4,12 @@ export const DECK_SIZE = 52;
 export const MAX_NAME_LENGTH = 24;
 export const MAX_GIFT_LENGTH = 40;
 export const MAX_STEALS = 2;
+export const BREAK_AFTER_TURNS = 20;
+export const BREAK_MINUTES = 10;
+export const MAX_BREAK_MINUTES = 60;
 
-const MOVES = ['start', 'open', 'steal', 'keep']; // each can be undone
+const TURNS = ['open', 'steal', 'keep'];
+const MOVES = ['start', ...TURNS]; // each can be undone
 const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 const SUITS = ['clubs', 'diamonds', 'hearts', 'spades'];
 
@@ -52,6 +56,7 @@ function giftName(rawName) {
  * history: what back() returns to, one entry per start, open, steal or keep.
  * events:  the story of the game, oldest first: { type, at, player, ... }. Moves that
  *          were undone are taken out again. `at` is null when the time isn't known.
+ * breakEndsAt: when the break ends, or ended. Nobody can take a turn before then.
  * archived: a finished game that can't be undone or changed, apart from fixing typos.
  */
 export class Game {
@@ -66,14 +71,15 @@ export class Game {
     this.history = saved.history ?? [];
     this.events = saved.events ?? [];
     this.finishedAt = saved.finishedAt ?? null;
+    this.breakEndsAt = saved.breakEndsAt ?? null;
     this.archived = saved.archived ?? false;
     this.random = random;
     this.now = now;
   }
 
   toJSON() {
-    const { phase, turn, robbed, final, gifts, thefts, players, history, events, finishedAt, archived } = this;
-    return { phase, turn, robbed, final, gifts, thefts, players, history, events, finishedAt, archived };
+    const { phase, turn, robbed, final, gifts, thefts, players, history, events, finishedAt, breakEndsAt, archived } = this;
+    return { phase, turn, robbed, final, gifts, thefts, players, history, events, finishedAt, breakEndsAt, archived };
   }
 
   get current() {
@@ -83,6 +89,12 @@ export class Game {
       ? (p) => p.id === this.robbed.id
       : (p) => p.position === this.turn;
     return this.players.find(isCurrent) ?? null;
+  }
+
+  /** Milliseconds until the break ends, or null when there's no break. */
+  get breakLeft() {
+    const left = this.phase === 'playing' && this.breakEndsAt !== null ? this.breakEndsAt - this.now() : 0;
+    return left > 0 ? left : null;
   }
 
   /** Joining closes once the final steals are under way, and stays closed when the game is over. */
@@ -106,6 +118,7 @@ export class Game {
       finalNext: this.#finalIsNext() ? this.#first().name : null,
       current: current ? { name: current.name, card: cardAt(current.position) } : null,
       robbed: this.robbed && { by: this.robbed.by, gift: this.robbed.gift },
+      breakLeft: this.breakLeft,
       canJoin: this.canJoin,
       canGoBack: this.history.length > 0 || this.#canReopen(),
       gifts: this.gifts.map((gift) => ({
@@ -196,6 +209,7 @@ export class Game {
     this.gifts.push(gift);
     this.#log('open', { player: player.name, gift: name, giftId: gift.id });
     this.#advance();
+    this.#maybeBreak();
   }
 
   /**
@@ -226,6 +240,16 @@ export class Game {
     gift.steals += 1;
     this.thefts[player.id] = (this.thefts[player.id] ?? 0) + 1;
     if (this.final === 'now' && !this.#anyToSteal()) this.#finish();
+    this.#maybeBreak();
+  }
+
+  /** Set how long is left of the break, in minutes. Zero ends it. */
+  changeBreak(minutes) {
+    if (this.breakLeft === null) throw new GameError('The break is already over.');
+    if (typeof minutes !== 'number' || !(minutes >= 0 && minutes <= MAX_BREAK_MINUTES)) {
+      throw new GameError(`Choose up to ${MAX_BREAK_MINUTES} minutes.`);
+    }
+    this.breakEndsAt = this.now() + minutes * 60_000;
   }
 
   /** Whoever is up in the final steals sticks with their gift, which ends the game. */
@@ -251,6 +275,7 @@ export class Game {
       return;
     }
     const previous = this.history.pop();
+    if (previous) this.breakEndsAt = null; // taking the turn again starts a new break
     if (!previous) throw new GameError("There's nothing to go back to.");
     Object.assign(this, previous);
     this.finishedAt = null;
@@ -318,12 +343,20 @@ export class Game {
   #requireCurrent() {
     const { current } = this;
     if (!current) throw new GameError("The game isn't being played right now.");
+    if (this.breakLeft !== null) throw new GameError("It's break time. Wait for the timer, or ask a host to skip it.");
     return current;
   }
 
   #remember() {
     const { phase, turn, robbed, final, gifts, thefts } = this;
     this.history.push({ phase, turn, robbed, final, thefts: { ...thefts }, gifts: gifts.map((g) => ({ ...g })) });
+  }
+
+  /** One break per game, and not in a game that's about to finish. */
+  #maybeBreak() {
+    const turns = this.events.filter(({ type }) => TURNS.includes(type)).length;
+    if (turns !== BREAK_AFTER_TURNS || this.phase !== 'playing' || this.final) return;
+    this.breakEndsAt = this.now() + BREAK_MINUTES * 60_000;
   }
 
   #advance() {

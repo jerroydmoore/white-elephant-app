@@ -60,7 +60,7 @@ Final steals are swaps, so everybody still has a gift: the person robbed gets th
 old one, then can steal from someone else (not the same gift straight back) or keep it.
 The game is over when someone keeps their gift or there's nothing left they could take.
 
-To fix a typo, a host can open **Host tools** and press **Edit** next to the gift. This
+To fix a typo, a host can press **Edit** next to the gift, in the list of gifts. This
 works at any time, even after the game is over.
 
 After the game is over, **Undo game over** takes back the last move so play can carry on.
@@ -72,6 +72,13 @@ The spectate screen lists the players until the game starts, then the gifts and 
 them. The text resizes so the whole list fits without scrolling. Players see the gifts
 under the rules. Each 🔥 marks a time that gift was stolen, and gifts
 stolen twice are grayed out. 🥷2 after a name means that person has stolen twice.
+
+## The break
+
+After 20 turns there's a 10-minute break, with a countdown on every screen. Nobody can take
+a turn until it ends, and then the game carries on by itself. Hosts can press **Skip break**,
+or **Change timer** to set how many minutes are left. There's one break per game, and none
+if all the regular turns are done by then. The numbers are at the top of `src/game.js`.
 
 ## How the order works
 

@@ -1,4 +1,4 @@
-import { cardFace, cardName, giftItems, post, storageKey, watchGame } from './common.js';
+import { cardFace, cardName, countDown, giftItems, post, storageKey, watchGame } from './common.js';
 import { renderHost } from './host.js';
 import { renderTurn } from './turn.js';
 
@@ -30,7 +30,8 @@ $('join').addEventListener('submit', async (event) => {
 });
 
 function render() {
-  const { current, phase, me, robbed, gifts, final, canJoin } = state;
+  const { current, phase, me, robbed, gifts, final, canJoin, breakLeft } = state;
+  const onBreak = breakLeft !== null;
 
   $('gifts-section').hidden = !gifts.length;
   $('gifts').replaceChildren(...giftItems(gifts));
@@ -41,13 +42,17 @@ function render() {
   $('closed-text').textContent =
     phase === 'finished' ? 'This game is over.' : 'The final steals have started, so nobody else can join.';
   $('mine').hidden = !me;
-  const myTurn = Boolean(me) && current?.name === me.name;
+  const next = Boolean(me) && current?.name === me.name;
+  const myTurn = next && !onBreak;
+  $('break').hidden = !onBreak;
+  $('break-next').textContent = onBreak && !next ? `${current.name} is up after the break.` : '';
+  countDown($('break-timer'), breakLeft);
   document.body.classList.toggle('my-turn', myTurn);
   $('my-turn').hidden = !myTurn;
   $('rules').hidden = myTurn;
   $('robbed').textContent = robbed ? robbedText(state) : '';
   // On your own turn, the big card at the top already is the current card.
-  $('now').hidden = !me || !current || myTurn;
+  $('now').hidden = !me || !current || myTurn || onBreak;
   if (!me) {
     shownCard = null;
     return;
@@ -57,14 +62,14 @@ function render() {
     shownCard = me.card.position;
     $('my-card').replaceChildren(cardFace(me.card, 'large'));
   }
-  $('status').textContent = statusText(state, myTurn);
+  $('status').textContent = next && onBreak ? "You're up after the break" : statusText(state, myTurn);
   $('detail').textContent = me.gift
     ? `Your gift: ${me.gift}`
     : `${me.name}, you have the ${cardName(me.card)}.`;
   $('note').textContent = me.done
     ? 'You went first, so you get a final steal at the end.'
     : "This can go up if more people join. Your card won't change.";
-  $('note').hidden = myTurn || phase === 'finished' || (me.done && !me.finalSteal);
+  $('note').hidden = next || phase === 'finished' || (me.done && !me.finalSteal);
 
   if (current) {
     $('now-card').replaceChildren(cardFace(current.card, 'medium'));

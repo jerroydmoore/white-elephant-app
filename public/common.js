@@ -72,6 +72,20 @@ export function cardFace(card, size = '') {
   return face;
 }
 
+let ticking;
+/** Counts down in minutes and seconds. `left` is in milliseconds; null stops it. */
+export function countDown(node, left) {
+  clearInterval(ticking);
+  if (left === null) return;
+  const end = Date.now() + left;
+  const tick = () => {
+    const seconds = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+    node.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  };
+  tick();
+  ticking = setInterval(tick, 250);
+}
+
 // Paths are relative ("api/join"), so the app also works under a sub-path.
 export function post(path, body = {}, headers = {}) {
   return request(path, {

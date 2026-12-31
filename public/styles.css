@@ -157,7 +157,8 @@ a { color: inherit; text-underline-offset: 3px; }
 .host-bar div { display: flex; gap: 12px; }
 .host-bar div:has(button:not([hidden])) { margin-top: 10px; }
 .host-bar .primary { flex: 1; padding: 0 12px; }
-#host-turn { display: flex; flex: 1; gap: 12px; }
+#host-turn, #host-break { display: flex; flex: 1; gap: 12px; }
+#host-break button { flex: 1; padding: 0 8px; }
 .host-tools { margin-top: 32px; }
 .host-tools summary { padding: 12px 0; font-size: 18px; font-weight: 600; cursor: pointer; }
 .host-tools .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0 24px; }
@@ -192,6 +193,15 @@ a { color: inherit; text-underline-offset: 3px; }
 .events .turn-number { flex: none; width: 1.8em; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
 .events time { flex: none; margin-left: auto; color: var(--muted); font-size: 15px; line-height: 1.7; }
 
+.gifts li.editable { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 5px 0; }
+.editable .gift { min-width: 0; }
+.editable button { flex: none; min-height: 44px; padding: 0 16px; color: var(--text); font-size: 15px; }
+
+.timer { font-family: var(--display); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.break { margin-top: 32px; padding: 20px 16px; border-radius: 14px; background: var(--table-deep); text-align: center; }
+.break h2 { font-size: 24px; }
+.break .timer { margin: 6px 0; color: var(--gold); font-size: 72px; }
+
 /* Who is up now, on both screens. */
 .now { display: flex; align-items: center; gap: 24px; }
 .now h2 { min-width: 0; overflow-wrap: anywhere; }
@@ -224,6 +234,7 @@ a { color: inherit; text-underline-offset: 3px; }
 #now-card:empty { display: none; }
 .spectate .now h2 { font-size: clamp(34px, 4.2vw, 68px); }
 .now p { margin-top: 6px; color: var(--muted); font-size: clamp(18px, 1.6vw, 26px); overflow-wrap: anywhere; }
+.spectate .now .timer { color: var(--gold); font-size: clamp(64px, 8vw, 130px); }
 .spectate .now .next { color: var(--gold); font-size: clamp(22px, 2.2vw, 36px); font-weight: 600; }
 .spectate p:empty { display: none; }
 .spectate .rules { margin: 0 40px 24px; padding: 20px 0; border-block: 1px solid var(--line); font-size: clamp(18px, 1.5vw, 24px); }

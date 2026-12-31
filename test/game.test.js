@@ -62,6 +62,7 @@ test('the shared view gives away only the current card and who is next', () => {
     final: false,
     finalNext: null,
     robbed: null,
+    breakLeft: null,
     canJoin: true,
     canGoBack: false,
     gifts: [],
@@ -77,6 +78,7 @@ test('the shared view gives away only the current card and who is next', () => {
     final: false,
     finalNext: null,
     robbed: null,
+    breakLeft: null,
     canJoin: true,
     canGoBack: true,
     players: players('Cy', ['Ben']),
@@ -393,6 +395,57 @@ test('removing someone takes their gift and passes on their turn', () => {
   game.remove('Cy');
   assert.equal(game.phase, 'finished');
   assert.throws(() => game.back(), GameError);
+});
+
+test('there is a break after 20 turns, which hosts can change or skip', () => {
+  let time = 1_000_000;
+  const minute = 60_000;
+  const game = new Game({}, undefined, () => time);
+  for (let i = 0; i < 25; i += 1) game.join(`P${i}`);
+  game.start();
+  for (let i = 1; i < 20; i += 1) game.open(`Gift ${i}`);
+  assert.equal(game.view().breakLeft, null);
+  assert.throws(() => game.changeBreak(5), GameError);
+  steal(game, 'Gift 1'); // a steal is a turn too, and the person robbed waits
+  const robbed = current(game);
+  assert.equal(game.view().breakLeft, 10 * minute);
+  assert.throws(() => game.open('Early'), /break/);
+  assert.throws(() => steal(game, 'Gift 2'), /break/);
+
+  time += 4 * minute;
+  assert.equal(game.view().breakLeft, 6 * minute);
+  assert.equal(new Game(JSON.parse(JSON.stringify(game)), undefined, () => time).breakLeft, 6 * minute);
+  game.changeBreak(15);
+  assert.equal(game.view().breakLeft, 15 * minute);
+  for (const bad of [-1, 61, NaN, '5', undefined]) assert.throws(() => game.changeBreak(bad), GameError);
+
+  game.back(); // undoing the 20th turn cancels the break, and retaking it starts one
+  assert.equal(game.view().breakLeft, null);
+  steal(game, 'Gift 1');
+  assert.equal(game.view().breakLeft, 10 * minute);
+  time += 10 * minute; // it ends by itself
+  assert.equal(game.view().breakLeft, null);
+  assert.equal(current(game), robbed);
+  game.open('Later');
+  game.open('Last');
+  assert.equal(game.view().breakLeft, null); // only one per game
+
+  game.back();
+  game.back();
+  game.back();
+  game.open('Again');
+  game.changeBreak(0);
+  assert.equal(game.view().breakLeft, null);
+  game.open('After skipping');
+});
+
+test('there is no break when only the final steals are left', () => {
+  const game = new Game();
+  for (let i = 0; i < 20; i += 1) game.join(`P${i}`);
+  game.start();
+  for (let i = 0; i < 20; i += 1) game.open(`Gift ${i}`);
+  assert.equal(game.view().final, true);
+  assert.equal(game.view().breakLeft, null);
 });
 
 test('the log follows the game, leaving out undone moves', () => {

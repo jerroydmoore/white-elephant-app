@@ -36,6 +36,12 @@
 
       <p id="story" class="watch" hidden><a href="history">See how the game went</a></p>
 
+      <section id="break" class="break" hidden>
+        <h2>Break time</h2>
+        <p id="break-timer" class="timer" role="timer"></p>
+        <p id="break-next"></p>
+      </section>
+
       <section id="now" class="now" hidden>
         <div id="now-card"></div>
         <h2 id="now-title"></h2>
@@ -70,10 +76,6 @@
           </div>
           <p id="add-error" class="error" role="alert"></p>
         </form>
-        <div id="edit-section">
-          <h2>Edit gifts</h2>
-          <ul id="editable"></ul>
-        </div>
         <div id="remove-section">
           <h2>Remove someone</h2>
           <ul id="removable"></ul>
@@ -90,6 +92,10 @@
       <div>
         <button id="back">Back</button>
         <button id="start" class="primary">Start the game</button>
+        <span id="host-break">
+          <button id="break-change">Change timer</button>
+          <button id="break-skip" class="primary">Skip break</button>
+        </span>
         <span id="host-turn">
           <button class="primary" data-turn="steal">Steal</button>
           <button class="primary" data-turn="keep" hidden>Keep gift</button>
@@ -106,6 +112,19 @@
         <p id="open-error" class="error" role="alert"></p>
         <menu>
           <button type="button" id="open-cancel">Cancel</button>
+          <button class="primary">Save</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog id="break-dialog">
+      <form id="break-form">
+        <h2>Change the timer</h2>
+        <label for="break-minutes">Minutes left</label>
+        <input id="break-minutes" type="number" inputmode="numeric" min="1" max="60" step="1" required />
+        <p id="break-error" class="error" role="alert"></p>
+        <menu>
+          <button type="button" id="break-cancel">Cancel</button>
           <button class="primary">Save</button>
         </menu>
       </form>

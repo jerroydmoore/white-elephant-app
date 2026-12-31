@@ -1,4 +1,4 @@
-import { cardFace, el, giftItems, post, watchGame } from './common.js';
+import { cardFace, countDown, el, giftItems, post, watchGame } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -17,7 +17,7 @@ $('add').addEventListener('submit', async (event) => {
   }
 });
 
-function render({ players, gifts, current, robbed, next, final, finalNext, phase, joinUrl, canJoin }) {
+function render({ players, gifts, current, robbed, next, final, finalNext, phase, joinUrl, canJoin, breakLeft }) {
   const waiting = players.filter((p) => !p.done && !p.current).length;
 
   if ($('qr').dataset.url !== joinUrl) {
@@ -52,6 +52,14 @@ function render({ players, gifts, current, robbed, next, final, finalNext, phase
   } else {
     $('now-title').textContent = players.length ? `${players.length} in the game` : 'Waiting for guests';
     $('now-detail').textContent = players.length ? '' : 'Names appear here as people join.';
+  }
+
+  $('break-timer').hidden = breakLeft === null;
+  countDown($('break-timer'), breakLeft);
+  if (breakLeft !== null) {
+    $('now-title').textContent = 'Break time';
+    $('now-next').textContent = `${current.name} is up after the break. Get ready!`;
+    $('now-detail').textContent = '';
   }
 
   // Players until the game starts, then the gifts and who has them.
