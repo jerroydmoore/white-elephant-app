@@ -84,7 +84,7 @@ for (const kind of ['rename', 'delete']) {
   });
 }
 
-// Turned off, the break's fields can't be filled in and don't have to be valid.
+// Turned off, the fields for breaks can't be filled in and don't have to be valid.
 const showBreak = () => {
   $('break-options').hidden = $('break-options').disabled = !$('has-break').checked;
 };

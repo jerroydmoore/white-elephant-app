@@ -46,7 +46,6 @@ The player and spectate screens always show these. The wording is in `rulesText`
 - A gift can only be stolen twice, unless you choose another limit.
 - After the last turn, the first player can steal or keep. Anyone robbed then chooses
   too, until someone keeps.
-- There's a 10-minute break after 20 turns, unless you change it or turn it off.
 
 You choose these when you create a game, on the admin page:
 
@@ -54,7 +53,7 @@ You choose these when you create a game, on the admin page:
 | ------------------------------ | -------- | ---------------------------------------- |
 | Steals before a gift is locked | 2        | 1 to 10                                  |
 | Player limit                   | No limit | 2 to 500                                 |
-| Break                          | On       | After 1 to 500 turns, for 1 to 60 minutes |
+| Breaks                         | Every 20 turns, for 10 minutes | Off, or every 1 to 500 turns, for 1 to 60 minutes |
 
 They can't be changed once the game is created. When a game with a player limit is full,
 the QR code goes away and nobody else can join, unless a host removes someone. The
@@ -86,11 +85,11 @@ them. The text resizes so the whole list fits without scrolling. Players see the
 under the rules. Each 🔥 marks a time that gift was stolen, and gifts
 that can't be stolen again are grayed out. 🥷2 after a name means that person has stolen twice.
 
-## The break
+## Breaks
 
-The game stops for a break after the number of turns you chose, with a countdown on every screen. Nobody can take
+The game stops for a break every 20 turns, or however many you chose, with a countdown on every screen. Nobody can take
 a turn until it ends, and then the game carries on by itself. Hosts can press **Skip break**,
-or **Change timer** to set how many minutes are left. There's one break per game, and none
+or **Change timer** to set how many minutes are left. There's no break
 if all the regular turns are done by then.
 
 ## How the order works

@@ -399,7 +399,7 @@ test('removing someone takes their gift and passes on their turn', () => {
   assert.throws(() => game.back(), GameError);
 });
 
-test('there is a break after 20 turns, which hosts can change or skip', () => {
+test('there is a break every 20 turns, which hosts can change or skip', () => {
   let time = 1_000_000;
   const minute = 60_000;
   const game = new Game({}, undefined, () => time);
@@ -430,7 +430,7 @@ test('there is a break after 20 turns, which hosts can change or skip', () => {
   assert.equal(current(game), robbed);
   game.open('Later');
   game.open('Last');
-  assert.equal(game.view().breakLeft, null); // only one per game
+  assert.equal(game.view().breakLeft, null); // 22 turns
 
   game.back();
   game.back();
@@ -439,6 +439,21 @@ test('there is a break after 20 turns, which hosts can change or skip', () => {
   game.changeBreak(0);
   assert.equal(game.view().breakLeft, null);
   game.open('After skipping');
+});
+
+test('breaks keep coming, and a steal counts as a turn', () => {
+  const game = new Game();
+  for (let i = 0; i < 50; i += 1) game.join(`P${i}`);
+  game.start();
+  const breaks = [];
+  for (let turn = 1; turn <= 45; turn += 1) {
+    if (turn % 9 === 0) steal(game, `Gift ${turn - 1}`);
+    else game.open(`Gift ${turn}`);
+    if (game.view().breakLeft === null) continue;
+    breaks.push(turn);
+    game.changeBreak(0);
+  }
+  assert.deepEqual(breaks, [20, 40]);
 });
 
 test('there is no break when only the final steals are left', () => {

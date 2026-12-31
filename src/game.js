@@ -9,7 +9,7 @@ export const MAX_BREAK_MINUTES = 60;
 export const DEFAULT_RULES = {
   maxSteals: 2, // how many times a gift can be stolen before it's locked
   maxPlayers: null, // null for no limit
-  breakAfter: 20, // in turns, or null for no break
+  breakAfter: 20, // a break every this many turns, or null for none
   breakMinutes: 10,
 };
 
@@ -50,8 +50,8 @@ export function chooseRules(chosen) {
   };
   check('maxSteals', 1, 10, 'The number of steals');
   if (rules.maxPlayers !== null) check('maxPlayers', 2, 500, 'The player limit');
-  if (rules.breakAfter !== null) check('breakAfter', 1, 500, 'The number of turns before the break');
-  check('breakMinutes', 1, MAX_BREAK_MINUTES, 'The length of the break in minutes');
+  if (rules.breakAfter !== null) check('breakAfter', 1, 500, 'The number of turns between breaks');
+  check('breakMinutes', 1, MAX_BREAK_MINUTES, 'The length of a break in minutes');
   return rules;
 }
 
@@ -378,11 +378,11 @@ export class Game {
     this.history.push({ phase, turn, robbed, final, thefts: { ...thefts }, gifts: gifts.map((g) => ({ ...g })) });
   }
 
-  /** One break per game, and not in a game that's about to finish. */
+  /** A break every so many turns, but not in a game that's about to finish. */
   #maybeBreak() {
     const { breakAfter, breakMinutes } = this.rules;
     const turns = this.events.filter(({ type }) => TURNS.includes(type)).length;
-    if (turns !== breakAfter || this.phase !== 'playing' || this.final) return;
+    if (breakAfter === null || turns % breakAfter !== 0 || this.phase !== 'playing' || this.final) return;
     this.breakEndsAt = this.now() + breakMinutes * 60_000;
   }
 

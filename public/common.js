@@ -9,12 +9,11 @@ const RANK_NAMES = { A: 'Ace', J: 'Jack', Q: 'Queen', K: 'King' };
 const STEAL_MARK = '🔥'; // before a gift, once per time it was stolen
 const THIEF_MARK = '🥷'; // after a name, with how many gifts they've stolen
 const times = (count) => ['once', 'twice'][count - 1] ?? `${count} times`;
-const rulesText = ({ maxSteals, breakAfter, breakMinutes }) => [
+const rulesText = ({ maxSteals }) => [
   'On your turn, open a new gift or steal one from someone else.',
   "If your gift is stolen, you go next, but you can't steal it straight back.",
   `A gift can only be stolen ${times(maxSteals)}. Each ${STEAL_MARK} marks a steal. ${THIEF_MARK} counts a player's steals.`,
   'After the last turn, the first player can steal or keep. Anyone robbed then chooses too, until someone keeps.',
-  ...(breakAfter ? [`${breakMinutes}-minute break after turn ${breakAfter}.`] : []),
 ];
 
 /** The game this page belongs to, from its address: /g/K7QM/... */
