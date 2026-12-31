@@ -52,6 +52,8 @@ Final steals are swaps, so everybody still has a gift: the person robbed gets th
 old one, then can steal from someone else (not the same gift straight back) or keep it.
 The game is over when someone keeps their gift or there's nothing left they could take.
 
+After the game is over, **Undo game over** takes back the last move so play can carry on.
+
 **Back** undoes the last step, gifts
 included. Removing a player also removes any gift they hold, and clears the undo steps.
 

@@ -90,7 +90,7 @@ export class Game {
       current: current ? { name: current.name, card: cardAt(current.position) } : null,
       robbed: this.robbed && { by: this.robbed.by, gift: this.robbed.gift },
       canJoin: this.canJoin,
-      canGoBack: this.history.length > 0,
+      canGoBack: this.history.length > 0 || this.#canReopen(),
       gifts: this.gifts.map((gift) => ({
         id: gift.id,
         name: gift.name,
@@ -212,8 +212,16 @@ export class Game {
     this.#finish();
   }
 
-  /** Undo the last start, open, steal or keep. */
+  /**
+   * Undo the last start, open, steal or keep. A finished game can always be undone:
+   * if removing someone cleared the history, it returns to the first person's final steal.
+   */
   back() {
+    if (!this.history.length && this.#canReopen()) {
+      this.phase = 'playing';
+      this.final = 'now';
+      return;
+    }
     const previous = this.history.pop();
     if (!previous) throw new GameError("There's nothing to go back to.");
     Object.assign(this, previous);
@@ -275,6 +283,10 @@ export class Game {
     this.phase = 'finished';
     this.robbed = null;
     this.final = 'done';
+  }
+
+  #canReopen() {
+    return this.phase === 'finished' && this.players.length > 0;
   }
 
   #anyToSteal() {

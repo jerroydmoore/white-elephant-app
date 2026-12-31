@@ -277,6 +277,31 @@ test('joining closes once the final steals start, and when the game is over', ()
   assert.equal(game.view().canJoin, true);
 });
 
+test('a finished game can always be undone', () => {
+  const game = started({ Ana: 1, Ben: 2, Cy: 3 });
+  for (const gift of ['Mug', 'Socks', 'Lamp']) game.open(gift);
+  steal(game, 'Lamp');
+  game.keep();
+  game.back(); // to Cy, who was choosing
+  assert.equal(current(game), 'Cy');
+  assert.equal(game.view().canJoin, false);
+  game.keep();
+
+  game.remove('Ben'); // clears the history
+  assert.equal(game.view().canGoBack, true);
+  game.back();
+  assert.equal(current(game), 'Ana');
+  assert.equal(game.view().final, true);
+  assert.equal(game.view().canGoBack, false);
+  assert.deepEqual(holders(game), { Mug: 'Cy', Lamp: 'Ana' });
+  game.keep();
+  assert.equal(game.phase, 'finished');
+
+  for (const name of ['Ana', 'Cy']) game.remove(name);
+  assert.equal(game.view().canGoBack, false);
+  assert.throws(() => game.back(), GameError);
+});
+
 test('removing people during the final steal passes it on or ends the game', () => {
   const game = started({ Ana: 1, Ben: 2, Cy: 3 });
   game.open('Mug');

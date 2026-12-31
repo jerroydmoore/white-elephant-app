@@ -106,6 +106,7 @@ export function renderHost(next) {
   // On a host's own turn, the same two choices are already in the page above.
   $('host-turn').hidden = !hasKey || phase !== 'playing' || current.name === me?.name;
   $('back').hidden = !hasKey || !state.canGoBack;
+  $('back').textContent = phase === 'finished' ? 'Undo game over' : 'Back';
 
   $('add').hidden = !state.canJoin;
   $('remove-section').hidden = !players.length;
