@@ -1,4 +1,5 @@
 import { el, post, request } from './common.js';
+import { rulesForm } from './rules-form.js';
 
 const STORAGE_KEY = 'white-elephant-admin';
 const PHASES = { lobby: 'Not started', playing: 'In progress', finished: 'Finished' };
@@ -84,31 +85,14 @@ for (const kind of ['rename', 'delete']) {
   });
 }
 
-// Turned off, the fields for breaks can't be filled in and don't have to be valid.
-const showBreak = () => {
-  $('break-options').hidden = $('break-options').disabled = !$('has-break').checked;
-};
-$('has-break').addEventListener('change', showBreak);
-showBreak();
-
-function chosenRules() {
-  const hasBreak = $('has-break').checked;
-  return {
-    maxSteals: Number($('max-steals').value),
-    maxPlayers: $('max-players').value ? Number($('max-players').value) : null,
-    breakAfter: hasBreak ? Number($('break-after').value) : null,
-    ...(hasBreak && { breakMinutes: Number($('break-minutes').value) }),
-  };
-}
-
+const rules = rulesForm($('rules'));
 $('create').addEventListener('submit', async (event) => {
   event.preventDefault();
   const button = $('create').querySelector('button');
   button.disabled = true;
   try {
-    await send('create', { name: $('new-name').value, rules: chosenRules() });
+    await send('create', { name: $('new-name').value, rules: rules.read() });
     $('create').reset();
-    showBreak();
     await refresh();
   } catch (error) {
     $('error').textContent = error.message;

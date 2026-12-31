@@ -24,7 +24,7 @@ ol, menu { list-style: none; padding: 0; }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 
 /* Controls */
-button, input { font: inherit; border-radius: 10px; min-height: 48px; }
+button, input, textarea { font: inherit; border-radius: 10px; min-height: 48px; }
 button {
   padding: 0 20px;
   border: 1px solid var(--line);
@@ -39,7 +39,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 button.primary { background: var(--gold); border-color: var(--gold); color: var(--ink); }
 button.primary:hover:enabled { background: #ffdc7a; }
 button.quiet { border-color: transparent; color: var(--muted); }
-input {
+input, textarea {
   width: 100%;
   min-width: 0;
   padding: 0 14px;
@@ -58,6 +58,8 @@ input {
   text-decoration: none;
 }
 .button:hover { border-color: currentColor; }
+.button.primary { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+textarea { padding: 12px 14px; resize: vertical; }
 .error { color: #ffc2b8; font-weight: 600; }
 .note { color: var(--muted); }
 .offline {
@@ -183,7 +185,13 @@ a { color: inherit; text-underline-offset: 3px; }
 .admin h1, #title { font-size: 38px; overflow-wrap: anywhere; }
 .create { display: grid; gap: 10px; max-width: 420px; margin: 24px 0 32px; }
 .create > label { font-weight: 600; }
-.create fieldset { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.options, .create fieldset { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.create dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin-bottom: 8px; }
+.create dt { color: var(--muted); }
+.create dd { margin: 0; min-width: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.outcome { display: grid; gap: 12px; max-width: 420px; margin-top: 24px; }
+.outcome .button { justify-content: center; }
+.note strong { overflow-wrap: anywhere; }
 .option { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; }
 .option input { flex: none; width: 96px; }
 .option input[type='checkbox'] { width: 24px; min-height: 24px; accent-color: var(--gold); }

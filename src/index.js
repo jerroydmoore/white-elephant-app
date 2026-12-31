@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { discordNotifier, userIds } from './discord.js';
 import { lanAddress } from './network.js';
 import { createApp } from './server.js';
 import { fileStore } from './store.js';
@@ -10,7 +11,15 @@ const publicUrl = process.env.PUBLIC_URL?.replace(/\/+$/, '');
 // Looked up each time, so changing Wi-Fi networks updates the QR code.
 const baseUrl = () => publicUrl ?? `http://${lanAddress() ?? 'localhost'}:${port}`;
 
-const { server, adminKey, listGames } = createApp({ store: fileStore(dataDir), baseUrl });
+// People can ask to host a game once the app has a Discord bot to pass that on.
+const token = process.env.DISCORD_TOKEN;
+const recipients = userIds(process.env.NOTIFY_USER_IDS);
+const notify = token && recipients.length ? discordNotifier({ token, recipients }) : null;
+if (!notify && (token || process.env.NOTIFY_USER_IDS)) {
+  console.warn('Requests to host a game are off: they need both DISCORD_TOKEN and NOTIFY_USER_IDS (numbers, separated by commas).');
+}
+
+const { server, adminKey, listGames } = createApp({ store: fileStore(dataDir), baseUrl, notify });
 
 server.on('error', (error) => {
   if (error.code !== 'EADDRINUSE') throw error;

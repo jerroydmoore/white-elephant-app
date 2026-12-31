@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1b2f73" />
+    <title>White Elephant: review a request</title>
+    <link rel="icon" href="favicon.svg" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="guest">
+    <main>
+      <h1>Request to host</h1>
+      <p id="problem" class="error" role="alert"></p>
+      <form id="review" class="create" hidden>
+        <dl>
+          <dt>From</dt>
+          <dd id="from"></dd>
+          <dt>Sent</dt>
+          <dd id="sent"></dd>
+          <dt>Message</dt>
+          <dd id="note"></dd>
+        </dl>
+        <label for="game-name">Name of the game</label>
+        <input id="game-name" maxlength="40" autocomplete="off" required />
+        <div id="rules" class="options"></div>
+        <p id="error" class="error" role="alert"></p>
+        <button class="primary">Approve</button>
+        <button type="button" id="decline">Decline</button>
+      </form>
+      <section id="approved" class="outcome" hidden>
+        <h2>Approved</h2>
+        <p class="note">Send this link to <strong id="approved-for"></strong>. Whoever has it can run <strong id="approved-name"></strong>.</p>
+        <input id="invite" aria-label="Invite link" readonly />
+        <a id="email-invite" class="button primary">Email the invite</a>
+        <button type="button" id="copy">Copy the link</button>
+      </section>
+      <section id="declined" class="outcome" hidden>
+        <h2>Declined</h2>
+        <p class="note">No game was created, and they haven't been told.</p>
+        <a id="email-decline" class="button">Email them</a>
+        <button type="button" id="undo">Go back to the request</button>
+      </section>
+    </main>
+    <footer class="credits">
+      <p>© 2026 Jerroyd Moore</p>
+      <a href="https://github.com/jerroydmoore/white-elephant-app" target="_blank" rel="noopener">View on GitHub</a>
+    </footer>
+    <script type="module" src="review.js"></script>
+  </body>
+</html>

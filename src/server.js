@@ -5,14 +5,15 @@ import { fileURLToPath } from 'node:url';
 import QRCode from 'qrcode';
 import { Game, GameError, chooseRules } from './game.js';
 import { checkImport, importOldGame } from './import.js';
+import { hostRequests, requestedRules } from './requests.js';
 
 const PUBLIC_DIR = new URL('../public/', import.meta.url);
 // Before there were several games, /host and /spectate were at the top. The landing
 // page still answers there, and sends those links on to the imported game.
-const SITE_PAGES = { '/': 'landing.html', '/host': 'landing.html', '/spectate': 'landing.html', '/admin': 'admin.html' };
+const SITE_PAGES = { '/': 'landing.html', '/host': 'landing.html', '/spectate': 'landing.html', '/admin': 'admin.html', '/host-a-game': 'request.html', '/review': 'review.html' };
 // Hosts play too, so they use the player page; host.js adds the controls.
 const GAME_PAGES = { '/': 'join.html', '/spectate': 'spectate.html', '/history': 'history.html' };
-const SCRIPTS = ['landing', 'admin', 'join', 'turn', 'host', 'spectate', 'history', 'common'];
+const SCRIPTS = ['landing', 'admin', 'join', 'turn', 'host', 'spectate', 'history', 'common', 'request', 'review', 'rules-form'];
 const ASSETS = {
   ...Object.fromEntries(SCRIPTS.map((name) => [`/${name}.js`, 'text/javascript'])),
   '/styles.css': 'text/css',
@@ -29,9 +30,12 @@ const ARCHIVE_AFTER_MS = 24 * HOUR_MS;
 /**
  * @param store    see store.js
  * @param baseUrl  () => string, the app's address without a trailing slash
+ * @param notify   tells the reviewers that someone wants to host; see requests.js.
+ *                 Without it, nobody can ask.
  */
-export function createApp({ store, baseUrl }) {
+export function createApp({ store, baseUrl, notify = null }) {
   const adminKey = store.adminKey();
+  const requests = hostRequests({ secret: adminKey, notify, reviewUrl: () => `${baseUrl()}/review` });
   // code -> { code, name, hostKey, createdAt, imported, game, screens }, where screens
   // maps each open response to the player id it belongs to, if any.
   const rooms = new Map();
@@ -62,6 +66,7 @@ export function createApp({ store, baseUrl }) {
     if (breakLeft !== null) room.breakTimer = setTimeout(() => broadcast(room), breakLeft + 50).unref();
   };
   const gameUrl = ({ code }) => `${baseUrl()}/g/${code}/`;
+  const hostUrl = (room) => `${gameUrl(room)}#${room.hostKey}`;
 
   for (const record of store.loadAll()) watchBreak(open(record));
   try {
@@ -121,20 +126,22 @@ export function createApp({ store, baseUrl }) {
     return room;
   }
 
+  function createRoom(name, rules, details = {}) {
+    const room = open({
+      code: newCode(),
+      name: gameTitle(name),
+      hostKey: newKey(),
+      createdAt: Date.now(),
+      imported: false,
+      ...details,
+      game: { rules },
+    });
+    save(room);
+    return room;
+  }
+
   const adminActions = {
-    create: ({ name, rules }) => {
-      const record = {
-        code: newCode(),
-        name: gameTitle(name),
-        hostKey: newKey(),
-        createdAt: Date.now(),
-        imported: false,
-        game: { rules: chooseRules(rules) },
-      };
-      const room = open(record);
-      save(room);
-      return { code: room.code };
-    },
+    create: ({ name, rules }) => ({ code: createRoom(name, chooseRules(rules)).code }),
     rename: ({ code, name }) => {
       const room = findRoom(code);
       room.name = gameTitle(name);
@@ -146,6 +153,25 @@ export function createApp({ store, baseUrl }) {
       rooms.delete(room.code);
       clearTimeout(room.breakTimer);
       for (const screen of room.screens.keys()) screen.end();
+    },
+  };
+
+  // The game remembers which request it came from, and nothing else about it, so
+  // approving twice gives the same invite.
+  const inviteFor = ({ id }) => {
+    const room = [...rooms.values()].find(({ requestId }) => requestId === id);
+    return room ? { name: room.name, url: hostUrl(room), spectateUrl: `${gameUrl(room)}spectate` } : null;
+  };
+  // Having the signed link is the permission, so reviewers don't need the admin key.
+  const reviewActions = {
+    open: ({ token }) => {
+      const { id, ...request } = requests.open(token);
+      return { request, invite: inviteFor({ id }) };
+    },
+    approve: ({ token, name, rules }) => {
+      const request = requests.open(token);
+      if (!inviteFor(request)) createRoom(name, requestedRules(rules), { requestId: request.id });
+      return { invite: inviteFor(request) };
     },
   };
 
@@ -197,12 +223,24 @@ export function createApp({ store, baseUrl }) {
     if (request.method === 'GET') {
       if (Object.hasOwn(SITE_PAGES, pathname)) return sendFile(response, SITE_PAGES[pathname], 'text/html');
       if (Object.hasOwn(ASSETS, pathname)) return sendFile(response, pathname.slice(1), ASSETS[pathname]);
+      if (pathname === '/api/requests') return sendJson(response, 200, { open: Boolean(notify) });
       if (pathname === '/api/imported') {
         const imported = [...rooms.values()].find((room) => room.imported);
         return sendJson(response, 200, { code: imported?.code ?? null });
       }
       const wanted = pathname.match(/^\/api\/games\/(\w+)$/)?.[1];
       if (wanted) return sendJson(response, 200, { code: findRoom(wanted).code });
+    }
+
+    if (request.method === 'POST' && pathname === '/api/requests') {
+      if (!notify) throw new GameError("Requests to host a game aren't open right now.");
+      const body = await readJson(request);
+      await requests.submit(body, gameTitle(body.name), addressOf(request));
+      return sendJson(response, 201, {});
+    }
+    const review = pathname.match(/^\/api\/review\/(\w+)$/)?.[1];
+    if (request.method === 'POST' && review && Object.hasOwn(reviewActions, review)) {
+      return sendJson(response, 200, reviewActions[review](await readJson(request)));
     }
 
     if (pathname.startsWith('/api/admin/')) {
@@ -240,7 +278,7 @@ export function createApp({ store, baseUrl }) {
       }
       if (path === '/api/host/invite') {
         if (!isHost) return refuse(response);
-        const url = `${gameUrl(room)}#${room.hostKey}`;
+        const url = hostUrl(room);
         return sendJson(response, 200, { url, svg: await QRCode.toString(url, { type: 'svg', margin: 2 }) });
       }
       if (path === '/api/events') return openStream(request, response, room, searchParams.get('player'));
@@ -302,7 +340,7 @@ export function createApp({ store, baseUrl }) {
 
   const server = createServer((request, response) => {
     handle(request, response).catch((error) => {
-      if (error instanceof GameError) return sendJson(response, 400, { error: error.message });
+      if (error instanceof GameError) return sendJson(response, error.status ?? 400, { error: error.message });
       console.error(error);
       if (response.headersSent) return response.end();
       return sendJson(response, 500, { error: 'Something went wrong. Try again.' });
@@ -311,6 +349,10 @@ export function createApp({ store, baseUrl }) {
 
   return { server, adminKey, listGames };
 }
+
+/** Who a request came from. A proxy adds the address it saw to the end of the list. */
+const addressOf = ({ headers, socket }) =>
+  headers['x-forwarded-for']?.split(',').at(-1).trim() || socket.remoteAddress;
 
 const newKey = () => randomBytes(9).toString('base64url');
 

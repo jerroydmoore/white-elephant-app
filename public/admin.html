@@ -16,28 +16,7 @@
         <form id="create" class="create">
           <label for="new-name">New game</label>
           <input id="new-name" maxlength="40" autocomplete="off" placeholder="2027 party" required />
-          <div class="option">
-            <label for="max-steals">Steals before a gift is locked</label>
-            <input id="max-steals" type="number" inputmode="numeric" min="1" max="10" value="2" required />
-          </div>
-          <div class="option">
-            <label for="max-players">Player limit (optional)</label>
-            <input id="max-players" type="number" inputmode="numeric" min="2" max="500" placeholder="None" />
-          </div>
-          <div class="option">
-            <label for="has-break">Take breaks</label>
-            <input id="has-break" type="checkbox" checked />
-          </div>
-          <fieldset id="break-options" aria-label="Breaks">
-            <div class="option">
-              <label for="break-after">Turns between breaks</label>
-              <input id="break-after" type="number" inputmode="numeric" min="1" max="500" value="20" required />
-            </div>
-            <div class="option">
-              <label for="break-minutes">Minutes per break</label>
-              <input id="break-minutes" type="number" inputmode="numeric" min="1" max="60" value="10" required />
-            </div>
-          </fieldset>
+          <div id="rules" class="options"></div>
           <button class="primary">Create</button>
         </form>
         <p id="error" class="error" role="alert"></p>

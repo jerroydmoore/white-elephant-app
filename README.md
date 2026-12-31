@@ -23,6 +23,7 @@ past ones.
 | Player    | `/g/K7QM/`         | Join, see your card and how many people are ahead. The QR code opens this. |
 | Spectate  | `/g/K7QM/spectate` | For a TV or laptop: the QR code, who's up, who's next, and adding people without a phone. |
 | History   | `/g/K7QM/history`  | Who got what, and every turn, numbered, with its time.                             |
+| Host a game | `/host-a-game`   | Ask to host. Only open once you've [set it up](#letting-other-people-host). |
 | Admin     | `/admin`           | Create, rename and delete games. Needs the full link, with the admin key. |
 
 Hosts use the player screen too, with turn controls added. Opening a game's host link once,
@@ -97,6 +98,29 @@ a turn until it ends, and then the game carries on by itself. Hosts can press **
 or **Change timer** to set how many minutes are left. There's no break
 if all the regular turns are done by then.
 
+## Letting other people host
+
+Anyone can ask to host a game, and you decide. It's off until the app has a Discord bot to
+send you the requests: set `DISCORD_TOKEN` and `NOTIFY_USER_IDS` (see [Settings](#settings)).
+The bot has to share a server with everyone on that list.
+
+1. **Host a game** appears on the landing page. People give their email, the game's name and
+   rules, and an optional message. They have to choose a player limit.
+2. Everyone on the list gets a direct message with a review link. The page it opens shows
+   the request, and lets you change the settings before choosing **Approve** or **Decline**.
+3. Approving creates the game and shows its host link, with a button that opens an email to
+   them, already written. Nothing is sent by itself, whether you approve or decline.
+
+The link lets them run that one game. They don't get the admin page, and have to ask again
+for another game.
+
+Requests aren't saved. Everything is inside the review link, which is signed, works for 30
+days, and needs no admin key, so don't forward it. Opening it again after approving shows
+the same invite. If you replace the admin key, links already sent stop working.
+
+Each network can send one request a day, and everyone together 25. That's kept in memory, so
+restarting the app resets it.
+
 ## How the order works
 
 - Aces go first and kings last. Equal ranks go clubs, diamonds, hearts, spades.
@@ -135,6 +159,8 @@ it has no times, and starts partway through if someone was removed during the ga
 | `PORT`       | `3000`                | Port to listen on                                |
 | `PUBLIC_URL` | your computer's Wi-Fi address | Address for the QR code, if you host it online |
 | `DATA_DIR`   | `data`                | Folder for the saved games                       |
+| `DISCORD_TOKEN` | none               | Token of the Discord bot that sends you requests to host |
+| `NOTIFY_USER_IDS` | none             | Discord user IDs to message, separated by commas |
 
 ## Hosting it online
 

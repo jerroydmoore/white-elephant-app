@@ -20,6 +20,10 @@ $('find').addEventListener('submit', async (event) => {
   }
 });
 
+request('api/requests')
+  .then(({ open }) => { $('host').hidden = !open; })
+  .catch(() => {}); // only the link is missing
+
 // Links and phones from before games had codes belong to the imported game.
 const OLD_PLAYER = 'white-elephant-player';
 const OLD_HOST = 'white-elephant-host';

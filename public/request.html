@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1b2f73" />
+    <title>White Elephant: host a game</title>
+    <link rel="icon" href="favicon.svg" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="guest">
+    <main>
+      <h1>Host a game</h1>
+      <p id="closed" class="note" hidden>Requests to host a game aren't open right now.</p>
+      <form id="request" class="create" hidden>
+        <p class="note">Hosting is by invite. A real person reads every request, so your invite may take a while. Each request is for one game, and you can send one a day.</p>
+        <label for="email">Your email</label>
+        <input id="email" type="email" maxlength="100" autocomplete="email" required />
+        <label for="game-name">Name of the game</label>
+        <input id="game-name" maxlength="40" autocomplete="off" placeholder="2027 party" required />
+        <div id="rules" class="options"></div>
+        <label for="note">Message (optional)</label>
+        <textarea id="note" maxlength="300" rows="4" placeholder="Who you are, and when your party is"></textarea>
+        <p id="error" class="error" role="alert"></p>
+        <button class="primary">Send request</button>
+      </form>
+      <section id="done" class="outcome" hidden>
+        <h2>Your request is on its way</h2>
+        <p class="note">Someone will read it, so please allow some time. If it's approved, the link to host your game will come to <strong id="sent-to"></strong>.</p>
+      </section>
+      <p class="watch"><a href="./">Back to the start</a></p>
+    </main>
+    <footer class="credits">
+      <p>© 2026 Jerroyd Moore</p>
+      <a href="https://github.com/jerroydmoore/white-elephant-app" target="_blank" rel="noopener">View on GitHub</a>
+    </footer>
+    <script type="module" src="request.js"></script>
+  </body>
+</html>

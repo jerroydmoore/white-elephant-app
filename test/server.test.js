@@ -46,7 +46,7 @@ const asHost = () => ({ 'x-host-key': hostKey });
 const firstEvent = (playerId) => stateAt(base, playerId);
 
 test('pages, assets and the QR code are served', async () => {
-  for (const path of ['/', '/host', '/spectate', '/admin', '/landing.js', '/admin.js', '/join.js', '/turn.js', '/host.js', '/spectate.js', '/history.js', '/common.js', '/styles.css', '/favicon.svg']) {
+  for (const path of ['/', '/host', '/spectate', '/admin', '/host-a-game', '/review', '/request.js', '/review.js', '/rules-form.js', '/landing.js', '/admin.js', '/join.js', '/turn.js', '/host.js', '/spectate.js', '/history.js', '/common.js', '/styles.css', '/favicon.svg']) {
     assert.equal((await fetch(site + path)).status, 200, path);
   }
   for (const path of ['/', '/spectate', '/history']) {
