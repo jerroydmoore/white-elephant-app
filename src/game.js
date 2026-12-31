@@ -76,7 +76,6 @@ function giftName(rawName) {
  *          first starts them. Each one is a swap, so everybody still has a gift,
  *          and the person robbed (see above) chooses next. Keeping a gift ends it.
  * gifts:   { id, name, holderId, steals }, in the order they were opened.
- * thefts:  how many gifts each player has stolen, by player id.
  * history: what back() returns to, one entry per start, open, steal or keep.
  * events:  the story of the game, oldest first: { type, at, player, ... }. Moves that
  *          were undone are taken out again. `at` is null when the time isn't known.
@@ -92,7 +91,6 @@ export class Game {
     this.robbed = saved.robbed ?? null;
     this.final = saved.final ?? null;
     this.gifts = saved.gifts ?? [];
-    this.thefts = saved.thefts ?? {};
     this.players = saved.players ?? [];
     this.history = saved.history ?? [];
     this.events = saved.events ?? [];
@@ -104,8 +102,8 @@ export class Game {
   }
 
   toJSON() {
-    const { rules, phase, turn, robbed, final, gifts, thefts, players, history, events, finishedAt, breakEndsAt, archived } = this;
-    return { rules, phase, turn, robbed, final, gifts, thefts, players, history, events, finishedAt, breakEndsAt, archived };
+    const { rules, phase, turn, robbed, final, gifts, players, history, events, finishedAt, breakEndsAt, archived } = this;
+    return { rules, phase, turn, robbed, final, gifts, players, history, events, finishedAt, breakEndsAt, archived };
   }
 
   get current() {
@@ -141,7 +139,9 @@ export class Game {
   view() {
     const { current } = this;
     const nameOf = (id) => this.players.find((p) => p.id === id)?.name;
+    const stats = this.#stats();
     return {
+      stats,
       rules: this.rules,
       phase: this.phase,
       next: current ? this.#upcoming()?.name ?? null : null,
@@ -156,7 +156,8 @@ export class Game {
         id: gift.id,
         name: gift.name,
         holder: nameOf(gift.holderId),
-        holderSteals: this.thefts[gift.holderId] ?? 0,
+        // Only told once the game is over.
+        ...(stats && this.#countsFor(nameOf(gift.holderId))),
         steals: gift.steals,
         locked: gift.steals >= this.rules.maxSteals, // for good
         canSteal: Boolean(current) && !this.#whyNotSteal(gift), // by whoever is up now
@@ -264,7 +265,6 @@ export class Game {
     this.robbed = { id: gift.holderId, by: player.name, gift: gift.name, giftId: gift.id };
     gift.holderId = player.id;
     gift.steals += 1;
-    this.thefts[player.id] = (this.thefts[player.id] ?? 0) + 1;
     if (this.final === 'now' && !this.#anyToSteal()) this.#finish();
     this.#maybeBreak();
   }
@@ -374,8 +374,8 @@ export class Game {
   }
 
   #remember() {
-    const { phase, turn, robbed, final, gifts, thefts } = this;
-    this.history.push({ phase, turn, robbed, final, thefts: { ...thefts }, gifts: gifts.map((g) => ({ ...g })) });
+    const { phase, turn, robbed, final, gifts } = this;
+    this.history.push({ phase, turn, robbed, final, gifts: gifts.map((g) => ({ ...g })) });
   }
 
   /** A break every so many turns, but not in a game that's about to finish. */
@@ -403,6 +403,33 @@ export class Game {
     this.robbed = null;
     this.final = 'done';
     this.finishedAt = this.now();
+  }
+
+  /** How often someone stole and was robbed, leaving out anybody removed earlier with the same name. */
+  #countsFor(name) {
+    const joined = this.events.findLastIndex((e) => e.type === 'join' && e.player === name);
+    const steals = this.events.slice(joined + 1).filter((e) => e.type === 'steal');
+    return {
+      holderSteals: steals.filter((e) => e.player === name).length,
+      holderRobbed: steals.filter((e) => e.from === name).length,
+    };
+  }
+
+  /** A summary for when the game is over, or null before then. */
+  #stats() {
+    if (this.phase !== 'finished') return null;
+    const counts = this.players.map(({ name }) => ({ name, ...this.#countsFor(name) }));
+    const top = (key) => {
+      const count = Math.max(0, ...counts.map((c) => c[key]));
+      return count ? { count, names: counts.filter((c) => c[key] === count).map((c) => c.name).sort() } : null;
+    };
+    const startedAt = this.events.find((e) => e.type === 'start')?.at;
+    return {
+      players: this.players.length,
+      stealers: top('holderSteals'),
+      victims: top('holderRobbed'),
+      duration: startedAt && this.finishedAt ? this.finishedAt - startedAt : null, // in ms; imported games have no times
+    };
   }
 
   #canReopen() {

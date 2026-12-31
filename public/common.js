@@ -8,11 +8,12 @@ const RANK_NAMES = { A: 'Ace', J: 'Jack', Q: 'Queen', K: 'King' };
 
 const STEAL_MARK = '🔥'; // before a gift, once per time it was stolen
 const THIEF_MARK = '🥷'; // after a name, with how many gifts they've stolen
+const VICTIM_MARK = '😭'; // and how many were stolen from them. Both wait until the game is over.
 const times = (count) => ['once', 'twice'][count - 1] ?? `${count} times`;
 const rulesText = ({ maxSteals }) => [
   'On your turn, open a new gift or steal one from someone else.',
   "If your gift is stolen, you go next, but you can't steal it straight back.",
-  `A gift can only be stolen ${times(maxSteals)}. Each ${STEAL_MARK} marks a steal. ${THIEF_MARK} counts a player's steals.`,
+  `A gift can only be stolen ${times(maxSteals)}. Each ${STEAL_MARK} marks a steal.`,
   'After the last turn, the first player can steal or keep. Anyone robbed then chooses too, until someone keeps.',
 ];
 
@@ -29,8 +30,8 @@ export function el(tag, props = {}, ...children) {
   return node;
 }
 
-/** "🔥 Coffee Mug (Jared 🥷2)": stolen once, now held by someone who has stolen twice. */
-export function giftLabel({ name, holder, holderSteals, steals }) {
+/** "🔥 Coffee Mug (Jared 🥷 2 😭 1)": stolen once, held by someone who stole twice and was robbed once. */
+export function giftLabel({ name, holder, holderSteals = 0, holderRobbed = 0, steals }) {
   const label = el('span', { className: 'gift' });
   if (steals) {
     const marks = el('span', { className: 'steals' }, STEAL_MARK.repeat(steals));
@@ -39,11 +40,12 @@ export function giftLabel({ name, holder, holderSteals, steals }) {
     label.append(marks);
   }
   label.append(el('strong', {}, name), ` (${holder}`);
-  if (holderSteals) {
-    const count = el('span', { className: 'thefts' }, `${THIEF_MARK}\u00A0${holderSteals}`);
-    count.setAttribute('role', 'img');
-    count.setAttribute('aria-label', holderSteals === 1 ? '1 steal' : `${holderSteals} steals`);
-    label.append(' ', count);
+  for (const [mark, count, meaning] of [[THIEF_MARK, holderSteals, 'stole'], [VICTIM_MARK, holderRobbed, 'was robbed']]) {
+    if (!count) continue;
+    const badge = el('span', { className: 'count' }, `${mark}\u00A0${count}`);
+    badge.setAttribute('role', 'img');
+    badge.setAttribute('aria-label', `${meaning} ${times(count)}`);
+    label.append(' ', badge);
   }
   label.append(')');
   return label;
@@ -108,15 +110,39 @@ export async function request(path, options) {
   return result;
 }
 
-function ruleItem(rule) {
-  const [before, after] = rule.split(THIEF_MARK);
-  if (after === undefined) return el('li', {}, rule);
-  return el('li', {}, before, el('span', { className: 'thefts' }, THIEF_MARK), after);
+function statItem(mark, label, value) {
+  const icon = el('span', { className: 'count' }, mark);
+  icon.setAttribute('aria-hidden', 'true');
+  return el('li', {}, icon, ' ', el('strong', {}, `${label}:`), ` ${value}`);
 }
-/** Each game has its own rules, so they arrive with its state. */
-export function showRules(rules) {
+
+function statItems({ players, stealers, victims, duration }) {
+  const top = (mark, label, { count, names }) =>
+    statItem(mark, names.length > 1 ? `${label}s` : label, `${listed(names)} (${count}${names.length > 1 ? ' each' : ''})`);
+  return [
+    statItem('👥', 'Players', players),
+    ...(stealers ? [top(THIEF_MARK, 'Top stealer', stealers)] : []),
+    ...(victims ? [top(VICTIM_MARK, 'Top victim', victims)] : []),
+    ...(duration === null ? [] : [statItem('⏱️', 'Game time', lasted(duration))]),
+  ];
+}
+
+/** "Ana, Ben and Cy" */
+const listed = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]);
+
+/** "1 hr 52 min" */
+function lasted(ms) {
+  const minutes = Math.max(1, Math.round(ms / 60_000));
+  const hours = Math.floor(minutes / 60);
+  return [hours && `${hours} hr`, minutes % 60 && `${minutes % 60} min`].filter(Boolean).join(' ');
+}
+
+/** Each game has its own rules, so they arrive with its state. Once it's over, its stats replace them. */
+export function showRules({ rules, stats }) {
+  const items = () => (stats ? statItems(stats) : rulesText(rules).map((rule) => el('li', {}, rule)));
   for (const section of document.querySelectorAll('.rules')) {
-    section.replaceChildren(el('h2', {}, 'The rules'), el('ul', {}, ...rulesText(rules).map(ruleItem)));
+    section.classList.toggle('stats', Boolean(stats));
+    section.replaceChildren(el('h2', {}, stats ? 'The stats' : 'The rules'), el('ul', {}, ...items()));
   }
 }
 

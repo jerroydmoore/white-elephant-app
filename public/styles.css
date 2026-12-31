@@ -256,8 +256,10 @@ a { color: inherit; text-underline-offset: 3px; }
 .list li { min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
 /* Out of play: stolen as often as the rules allow, so nobody can take it. */
 .locked { color: #8f9ccd; }
+.rules.stats ul { padding: 0; list-style: none; }
+.rules.stats li { overflow-wrap: anywhere; }
 /* The ninja is nearly black, so it needs a light background. */
-.thefts { padding: 0 0.35em; border-radius: 0.5em; background: var(--card); color: var(--ink); font-size: 0.9em; font-weight: 600; white-space: nowrap; }
+.count { padding: 0 0.35em; border-radius: 0.5em; background: var(--card); color: var(--ink); font-size: 0.9em; font-weight: 600; white-space: nowrap; }
 .steals { margin-right: 0.3em; }
 .locked .steals { filter: grayscale(1); opacity: 0.7; }
 

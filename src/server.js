@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import QRCode from 'qrcode';
 import { Game, GameError, chooseRules } from './game.js';
-import { checkImport, importOldGame, restoreThefts } from './import.js';
+import { checkImport, importOldGame } from './import.js';
 
 const PUBLIC_DIR = new URL('../public/', import.meta.url);
 // Before there were several games, /host and /spectate were at the top. The landing
@@ -63,7 +63,7 @@ export function createApp({ store, baseUrl }) {
   };
   const gameUrl = ({ code }) => `${baseUrl()}/g/${code}/`;
 
-  for (const record of store.loadAll()) watchBreak(open(restoreThefts(record)));
+  for (const record of store.loadAll()) watchBreak(open(record));
   try {
     importOld();
   } catch (error) {

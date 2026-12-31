@@ -10,20 +10,7 @@ export function importOldGame(old, { code, name }) {
   const events = rebuildEvents(saved);
   const game = new Game({ ...saved, events });
   if (game.phase === 'finished') game.archive();
-  return restoreThefts({ code, name, hostKey: old.hostKey, createdAt: null, imported: true, game });
-}
-
-/**
- * Early versions didn't count steals per person, and a later one then saved an empty
- * count. When an imported game has all its moves, they give the real numbers. Games
- * imported before this was fixed are put right when they're loaded.
- */
-export function restoreThefts(record) {
-  const { imported, game } = record;
-  if (imported && !game.events.some(({ type }) => type === 'gap')) {
-    game.thefts = countThefts(game.events, game.players);
-  }
-  return record;
+  return { code, name, hostKey: old.hostKey, createdAt: null, imported: true, game };
 }
 
 /** Throws unless the record holds the same people, cards and gifts as the old file. */
@@ -69,13 +56,4 @@ function rebuildEvents({ players = [], history = [], ...last }) {
     }
   }
   return events;
-}
-
-function countThefts(events, players) {
-  const thefts = {};
-  for (const { type, player } of events) {
-    const id = type === 'steal' && players.find((p) => p.name === player)?.id;
-    if (id) thefts[id] = (thefts[id] ?? 0) + 1;
-  }
-  return thefts;
 }

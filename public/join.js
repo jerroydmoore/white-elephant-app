@@ -30,10 +30,10 @@ $('join').addEventListener('submit', async (event) => {
 });
 
 function render() {
-  const { current, phase, me, robbed, gifts, final, closed, rules, breakLeft } = state;
+  const { current, phase, me, robbed, gifts, final, closed, breakLeft } = state;
   const onBreak = breakLeft !== null;
 
-  showRules(rules);
+  showRules(state);
   $('gifts-section').hidden = !gifts.length;
   $('gifts').replaceChildren(...giftItems(gifts));
 

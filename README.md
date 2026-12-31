@@ -39,7 +39,7 @@ avoid guest networks that keep devices apart.
 
 ## The rules
 
-The player and spectate screens always show these. The wording is in `rulesText` in `public/common.js`.
+The player and spectate screens show these until the game is over. The wording is in `rulesText` in `public/common.js`.
 
 - On your turn, open a new gift or steal one from someone else.
 - If your gift is stolen, you go next, but you can't steal it straight back.
@@ -83,7 +83,12 @@ included. Removing a player also removes any gift they hold, and clears the undo
 The spectate screen lists the players until the game starts, then the gifts and who has
 them. The text resizes so the whole list fits without scrolling. Players see the gifts
 under the rules. Each 🔥 marks a time that gift was stolen, and gifts
-that can't be stolen again are grayed out. 🥷2 after a name means that person has stolen twice.
+that can't be stolen again are grayed out.
+
+When the game is over, both screens show its stats in place of the rules: how many people
+played, who stole and was robbed the most, and how long it took. Games imported from
+`game.json` have no times, so they leave that out. Each person's own counts appear too:
+"Ana 🥷 2 😭 1" means Ana stole twice and was robbed once.
 
 ## Breaks
 

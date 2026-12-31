@@ -17,8 +17,9 @@ $('add').addEventListener('submit', async (event) => {
   }
 });
 
-function render({ players, gifts, current, robbed, next, final, finalNext, phase, joinUrl, closed, rules, breakLeft }) {
-  showRules(rules);
+function render(state) {
+  const { players, gifts, current, robbed, next, final, finalNext, phase, joinUrl, closed, breakLeft } = state;
+  showRules(state);
   const waiting = players.filter((p) => !p.done && !p.current).length;
 
   if ($('qr').dataset.url !== joinUrl) {
