@@ -59,7 +59,7 @@ function submitWith(kind, details) {
     if (sending) return;
     sending = true;
     $(`${kind}-error`).textContent = '';
-    const headers = location.pathname.endsWith('/host') ? { 'X-Host-Key': localStorage.getItem(HOST_KEY) ?? '' } : {};
+    const headers = { 'X-Host-Key': localStorage.getItem(HOST_KEY) ?? '' };
     try {
       await post(
         `api/turn/${kind}`,

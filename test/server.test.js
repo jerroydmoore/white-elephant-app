@@ -49,7 +49,7 @@ test('pages, assets and the QR code are served', async () => {
   for (const path of ['/', '/host', '/spectate', '/admin', '/landing.js', '/admin.js', '/join.js', '/turn.js', '/host.js', '/spectate.js', '/history.js', '/common.js', '/styles.css', '/favicon.svg']) {
     assert.equal((await fetch(site + path)).status, 200, path);
   }
-  for (const path of ['/', '/host', '/spectate', '/history']) {
+  for (const path of ['/', '/spectate', '/history']) {
     assert.equal((await fetch(base + path)).status, 200, path);
   }
   const qr = await fetch(`${base}/qr.svg`);
@@ -66,11 +66,12 @@ test('pages only use relative links, so the app works under a sub-path', async (
   // Redirects too. fetch() resolves them the way a browser does.
   const where = async (path) => new URL((await fetch(site + path)).url);
   assert.equal((await where(`/g/${code}`)).pathname, `/g/${code}/`);
+  assert.equal((await where(`/g/${code}/host`)).pathname, `/g/${code}/`); // old host links
   for (const path of ['/g/ZZZZ', '/g/ZZZZ/', '/g/ZZZZ/host']) {
     const { pathname, search } = await where(path);
     assert.equal(pathname + search, '/?missing=ZZZZ');
   }
-  for (const path of [`/g/${code}`, '/g/ZZZZ/']) {
+  for (const path of [`/g/${code}`, `/g/${code}/host`, '/g/ZZZZ/']) {
     const { headers } = await fetch(site + path, { redirect: 'manual' });
     assert.doesNotMatch(headers.get('location'), /^\/|^http/);
   }
@@ -146,7 +147,7 @@ test('players can take their own turn, but nobody else\'s', async () => {
 test('only a host can invite another host', async () => {
   assert.equal((await fetch(`${base}/api/host/invite`)).status, 403);
   const invite = await (await fetch(`${base}/api/host/invite`, { headers: asHost() })).json();
-  assert.equal(invite.url, `http://party.test/g/${code}/host#${hostKey}`);
+  assert.equal(invite.url, `http://party.test/g/${code}/#${hostKey}`);
   assert.match(invite.svg, /<svg/);
 });
 

@@ -37,7 +37,7 @@ server.listen(port, () => {
   if (latest) {
     console.log(`  ${latest.name}, the latest game in progress:
     Big screen  ${base}/g/${latest.code}/spectate
-    Hosts       ${base}/g/${latest.code}/host#${latest.hostKey}
+    Hosts       ${base}/g/${latest.code}/#${latest.hostKey}
 `);
   }
   if (!publicUrl && !lanAddress()) {

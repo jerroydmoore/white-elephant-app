@@ -1,23 +1,30 @@
 import { el, giftLabel, post, request, storageKey } from './common.js';
 
-// Host mode: the ordinary player page, opened at /host, with controls for running the turns.
+// Controls for running the turns, added to the player page on phones that have the host key.
 const STORAGE_KEY = storageKey('host');
 const $ = (id) => document.getElementById(id);
-const hosting = location.pathname.endsWith('/host');
 
 let state = null;
 let busy = false;
 let editing = null; // id of the gift in the edit dialog
 
-// The key arrives in the link; move it out of the address bar so it isn't shared by accident.
-function takeKey() {
-  if (location.hash.length <= 1) return;
-  localStorage.setItem(STORAGE_KEY, location.hash.slice(1));
-  history.replaceState(null, '', location.pathname);
+const hostHeaders = (key = localStorage.getItem(STORAGE_KEY) ?? '') => ({ 'X-Host-Key': key });
+
+// The key arrives in the link. Once it checks out, move it out of the address bar so it
+// isn't shared by accident.
+async function takeKey() {
+  const key = location.hash.slice(1);
+  if (!key) return;
+  try {
+    await request('api/host/invite', { headers: hostHeaders(key) });
+    localStorage.setItem(STORAGE_KEY, key);
+    history.replaceState(null, '', location.pathname);
+    $('host-error').textContent = '';
+  } catch (error) {
+    $('host-error').textContent = error.message;
+  }
   if (state) renderHost(state);
 }
-
-const hostHeaders = () => ({ 'X-Host-Key': localStorage.getItem(STORAGE_KEY) ?? '' });
 
 async function attempt(action) {
   if (busy) return;
@@ -63,55 +70,51 @@ function edit({ id, name, holder }) {
   $('edit-dialog').showModal();
 }
 
-if (hosting) {
-  document.title = 'White Elephant: host';
-  takeKey();
-  window.addEventListener('hashchange', takeKey);
+takeKey();
+window.addEventListener('hashchange', takeKey);
 
-  $('start').addEventListener('click', () => send('start'));
-  $('back').addEventListener('click', () => send('back', { current: state.current?.name ?? null, final: state.final }));
-  $('add').addEventListener('submit', async (event) => {
-    event.preventDefault();
-    $('add-error').textContent = '';
-    try {
-      await post('api/join', { name: $('add-name').value });
-      $('add-name').value = '';
-    } catch (error) {
-      $('add-error').textContent = error.message;
-    }
-  });
-  $('edit-cancel').addEventListener('click', () => $('edit-dialog').close());
-  $('edit-form').addEventListener('submit', async (event) => {
-    event.preventDefault();
-    $('edit-error').textContent = '';
-    try {
-      await post('api/host/rename', { giftId: editing, name: $('edit-name').value }, hostHeaders());
-      $('edit-dialog').close();
-    } catch (error) {
-      $('edit-error').textContent = error.message;
-    }
-  });
-  $('invite').addEventListener('click', () =>
-    attempt(async () => {
-      const { svg } = await request('api/host/invite', { headers: hostHeaders() });
-      $('invite-qr').src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
-      $('invite-dialog').showModal();
-    }),
-  );
-}
+$('start').addEventListener('click', () => send('start'));
+$('back').addEventListener('click', () => send('back', { current: state.current?.name ?? null, final: state.final }));
+$('add').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  $('add-error').textContent = '';
+  try {
+    await post('api/join', { name: $('add-name').value });
+    $('add-name').value = '';
+  } catch (error) {
+    $('add-error').textContent = error.message;
+  }
+});
+$('edit-cancel').addEventListener('click', () => $('edit-dialog').close());
+$('edit-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  $('edit-error').textContent = '';
+  try {
+    await post('api/host/rename', { giftId: editing, name: $('edit-name').value }, hostHeaders());
+    $('edit-dialog').close();
+  } catch (error) {
+    $('edit-error').textContent = error.message;
+  }
+});
+$('invite').addEventListener('click', () =>
+  attempt(async () => {
+    const { svg } = await request('api/host/invite', { headers: hostHeaders() });
+    $('invite-qr').src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+    $('invite-dialog').showModal();
+  }),
+);
 
 export function renderHost(next) {
-  if (!hosting) return;
   state = next;
   const { players, gifts, phase, current, me } = state;
   const hasKey = Boolean(localStorage.getItem(STORAGE_KEY));
 
-  document.body.classList.add('hosting');
-  $('host-bar').hidden = false;
+  // Without the key there's no bar, unless it has to say that a host link didn't work.
+  const showBar = hasKey || Boolean($('host-error').textContent);
+  document.body.classList.toggle('hosting', showBar);
+  $('host-bar').hidden = !showBar;
   $('host-tools').hidden = !hasKey;
-  $('host-status').textContent = hasKey
-    ? hostStatus(state)
-    : 'To run the turns, ask a host to invite you.';
+  $('host-status').textContent = hasKey ? hostStatus(state) : '';
 
   $('start').hidden = !hasKey || phase !== 'lobby';
   $('start').disabled = !players.length;

@@ -22,11 +22,14 @@ past ones.
 | Landing   | `/`                | Type a game's code. The QR code skips this.                             |
 | Player    | `/g/K7QM/`         | Join, see your card and how many people are ahead. The QR code opens this. |
 | Spectate  | `/g/K7QM/spectate` | For a TV or laptop: the QR code, who's up, who's next, and adding people without a phone. |
-| Host      | `/g/K7QM/host`     | The player screen plus turn controls. Needs the full link, with that game's host key. |
 | History   | `/g/K7QM/history`  | Who got what, and every move with its time.                             |
 | Admin     | `/admin`           | Create, rename and delete games. Needs the full link, with the admin key. |
 
-You can have as many hosts as you like. To add one, open **Host tools** on a host's
+Hosts use the player screen too, with turn controls added. Opening a game's host link once,
+`/g/K7QM/#key`, turns the controls on for that phone and that game. After that they also
+appear when the host scans the ordinary QR code. The admin page links to it as **Host**.
+
+You can have as many hosts as you like, and they all share the game's one key. To add one, open **Host tools** on a host's
 screen and choose **Invite another host**, then have them scan the code. Hosts can
 join the game or just run it. If two people record the same turn, only the first counts.
 

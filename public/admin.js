@@ -53,7 +53,7 @@ function gameItem(game) {
     el(
       'div',
       {},
-      link('Host', `g/${code}/host#${hostKey}`),
+      link('Host', `g/${code}/#${hostKey}`),
       link('Big screen', `g/${code}/spectate`),
       link('History', `g/${code}/history`),
       button('Rename', 'rename'),

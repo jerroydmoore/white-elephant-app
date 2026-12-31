@@ -33,6 +33,6 @@ async function followOldLink() {
   if (hostKey) localStorage.setItem(storageKey('host', code), hostKey);
   localStorage.removeItem(OLD_PLAYER);
   localStorage.removeItem(OLD_HOST);
-  location.replace(`g/${code}/${page}`);
+  location.replace(`g/${code}/${page === 'spectate' ? page : ''}`);
 }
 followOldLink().catch(() => {}); // the form still works

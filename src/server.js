@@ -10,8 +10,8 @@ const PUBLIC_DIR = new URL('../public/', import.meta.url);
 // Before there were several games, /host and /spectate were at the top. The landing
 // page still answers there, and sends those links on to the imported game.
 const SITE_PAGES = { '/': 'landing.html', '/host': 'landing.html', '/spectate': 'landing.html', '/admin': 'admin.html' };
-// Hosts play too, so they get the player page; host.js adds the controls.
-const GAME_PAGES = { '/': 'join.html', '/host': 'join.html', '/spectate': 'spectate.html', '/history': 'history.html' };
+// Hosts play too, so they use the player page; host.js adds the controls.
+const GAME_PAGES = { '/': 'join.html', '/spectate': 'spectate.html', '/history': 'history.html' };
 const SCRIPTS = ['landing', 'admin', 'join', 'turn', 'host', 'spectate', 'history', 'common'];
 const ASSETS = {
   ...Object.fromEntries(SCRIPTS.map((name) => [`/${name}.js`, 'text/javascript'])),
@@ -211,13 +211,15 @@ export function createApp({ store, baseUrl }) {
     if (!path) return redirect(response, `${code}/`);
     const room = rooms.get(code);
     if (!room) {
-      if (Object.hasOwn(GAME_PAGES, path)) return redirect(response, `../../?missing=${code}`);
+      if (Object.hasOwn(GAME_PAGES, path) || path === '/host') return redirect(response, `../../?missing=${code}`);
       return sendJson(response, 404, { error: "There's no game with that code." });
     }
     const { game } = room;
     const isHost = matches(request.headers['x-host-key'], room.hostKey);
 
     if (request.method === 'GET') {
+      // Hosts once had their own page. Browsers carry the key after the # along.
+      if (path === '/host') return redirect(response, './');
       if (Object.hasOwn(GAME_PAGES, path)) return sendFile(response, GAME_PAGES[path], 'text/html');
       if (path === '/qr.svg') {
         const svg = await QRCode.toString(gameUrl(room), { type: 'svg', margin: 2 });
@@ -225,7 +227,7 @@ export function createApp({ store, baseUrl }) {
       }
       if (path === '/api/host/invite') {
         if (!isHost) return refuse(response);
-        const url = `${gameUrl(room)}host#${room.hostKey}`;
+        const url = `${gameUrl(room)}#${room.hostKey}`;
         return sendJson(response, 200, { url, svg: await QRCode.toString(url, { type: 'svg', margin: 2 }) });
       }
       if (path === '/api/events') return openStream(request, response, room, searchParams.get('player'));
