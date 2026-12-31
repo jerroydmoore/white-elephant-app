@@ -39,13 +39,26 @@ avoid guest networks that keep devices apart.
 
 ## The rules
 
-Every screen always shows these. To change them, edit `RULES` in `public/common.js`.
+The player and spectate screens always show these. The wording is in `rulesText` in `public/common.js`.
 
 - On your turn, open a new gift or steal one from someone else.
 - If your gift is stolen, you go next, but you can't steal it straight back.
-- A gift can only be stolen twice.
+- A gift can only be stolen twice, unless you choose another limit.
 - After the last turn, the first player can steal or keep. Anyone robbed then chooses
   too, until someone keeps.
+- There's a 10-minute break after 20 turns, unless you change it or turn it off.
+
+You choose these when you create a game, on the admin page:
+
+| Rule                           | Default  | Choices                                  |
+| ------------------------------ | -------- | ---------------------------------------- |
+| Steals before a gift is locked | 2        | 1 to 10                                  |
+| Player limit                   | No limit | 2 to 500                                 |
+| Break                          | On       | After 1 to 500 turns, for 1 to 60 minutes |
+
+They can't be changed once the game is created. When a game with a player limit is full,
+the QR code goes away and nobody else can join, unless a host removes someone. The
+defaults are at the top of `src/game.js`.
 
 ## Taking a turn
 
@@ -54,7 +67,7 @@ it is, or steal one from the list. Any host can fill this in for them instead. E
 way, the game moves on by itself.
 
 After a steal, the person who lost their gift goes next, and then the order carries on.
-Gifts that have been stolen twice aren't offered.
+Gifts that have reached the steal limit aren't offered.
 
 Final steals are swaps, so everybody still has a gift: the person robbed gets the thief's
 old one, then can steal from someone else (not the same gift straight back) or keep it.
@@ -71,14 +84,14 @@ included. Removing a player also removes any gift they hold, and clears the undo
 The spectate screen lists the players until the game starts, then the gifts and who has
 them. The text resizes so the whole list fits without scrolling. Players see the gifts
 under the rules. Each 🔥 marks a time that gift was stolen, and gifts
-stolen twice are grayed out. 🥷2 after a name means that person has stolen twice.
+that can't be stolen again are grayed out. 🥷2 after a name means that person has stolen twice.
 
 ## The break
 
-After 20 turns there's a 10-minute break, with a countdown on every screen. Nobody can take
+The game stops for a break after the number of turns you chose, with a countdown on every screen. Nobody can take
 a turn until it ends, and then the game carries on by itself. Hosts can press **Skip break**,
 or **Change timer** to set how many minutes are left. There's one break per game, and none
-if all the regular turns are done by then. The numbers are at the top of `src/game.js`.
+if all the regular turns are done by then.
 
 ## How the order works
 

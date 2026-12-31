@@ -8,11 +8,13 @@ const RANK_NAMES = { A: 'Ace', J: 'Jack', Q: 'Queen', K: 'King' };
 
 const STEAL_MARK = '🔥'; // before a gift, once per time it was stolen
 const THIEF_MARK = '🥷'; // after a name, with how many gifts they've stolen
-const RULES = [
+const times = (count) => ['once', 'twice'][count - 1] ?? `${count} times`;
+const rulesText = ({ maxSteals, breakAfter, breakMinutes }) => [
   'On your turn, open a new gift or steal one from someone else.',
   "If your gift is stolen, you go next, but you can't steal it straight back.",
-  `A gift can only be stolen twice. Each ${STEAL_MARK} marks a steal. ${THIEF_MARK} counts a player's steals.`,
+  `A gift can only be stolen ${times(maxSteals)}. Each ${STEAL_MARK} marks a steal. ${THIEF_MARK} counts a player's steals.`,
   'After the last turn, the first player can steal or keep. Anyone robbed then chooses too, until someone keeps.',
+  ...(breakAfter ? [`${breakMinutes}-minute break after turn ${breakAfter}.`] : []),
 ];
 
 /** The game this page belongs to, from its address: /g/K7QM/... */
@@ -34,7 +36,7 @@ export function giftLabel({ name, holder, holderSteals, steals }) {
   if (steals) {
     const marks = el('span', { className: 'steals' }, STEAL_MARK.repeat(steals));
     marks.setAttribute('role', 'img');
-    marks.setAttribute('aria-label', steals === 1 ? 'Stolen once:' : 'Stolen twice:');
+    marks.setAttribute('aria-label', `Stolen ${times(steals)}:`);
     label.append(marks);
   }
   label.append(el('strong', {}, name), ` (${holder}`);
@@ -112,8 +114,11 @@ function ruleItem(rule) {
   if (after === undefined) return el('li', {}, rule);
   return el('li', {}, before, el('span', { className: 'thefts' }, THIEF_MARK), after);
 }
-for (const section of document.querySelectorAll('.rules')) {
-  section.append(el('h2', {}, 'The rules'), el('ul', {}, ...RULES.map(ruleItem)));
+/** Each game has its own rules, so they arrive with its state. */
+export function showRules(rules) {
+  for (const section of document.querySelectorAll('.rules')) {
+    section.replaceChildren(el('h2', {}, 'The rules'), el('ul', {}, ...rulesText(rules).map(ruleItem)));
+  }
 }
 
 /**

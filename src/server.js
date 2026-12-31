@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import QRCode from 'qrcode';
-import { Game, GameError } from './game.js';
+import { Game, GameError, chooseRules } from './game.js';
 import { checkImport, importOldGame, restoreThefts } from './import.js';
 
 const PUBLIC_DIR = new URL('../public/', import.meta.url);
@@ -122,14 +122,14 @@ export function createApp({ store, baseUrl }) {
   }
 
   const adminActions = {
-    create: ({ name }) => {
+    create: ({ name, rules }) => {
       const record = {
         code: newCode(),
         name: gameTitle(name),
         hostKey: newKey(),
         createdAt: Date.now(),
         imported: false,
-        game: {},
+        game: { rules: chooseRules(rules) },
       };
       const room = open(record);
       save(room);
@@ -159,6 +159,7 @@ export function createApp({ store, baseUrl }) {
         createdAt,
         phase: game.phase,
         players: game.players.length,
+        maxPlayers: game.rules.maxPlayers,
       }));
 
   // Hosts and the current player can all act at once. Each says whose turn they

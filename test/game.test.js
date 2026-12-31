@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Game, GameError, cardAt } from '../src/game.js';
+import { DEFAULT_RULES, Game, GameError, cardAt, chooseRules } from '../src/game.js';
 
 const current = (game) => game.view().current?.name;
 /** A game with known cards, e.g. { Ana: 0, Ben: 10 }. */
@@ -63,7 +63,8 @@ test('the shared view gives away only the current card and who is next', () => {
     finalNext: null,
     robbed: null,
     breakLeft: null,
-    canJoin: true,
+    closed: null,
+    rules: DEFAULT_RULES,
     canGoBack: false,
     gifts: [],
     players: players(),
@@ -79,7 +80,8 @@ test('the shared view gives away only the current card and who is next', () => {
     finalNext: null,
     robbed: null,
     breakLeft: null,
-    canJoin: true,
+    closed: null,
+    rules: DEFAULT_RULES,
     canGoBack: true,
     players: players('Cy', ['Ben']),
   });
@@ -260,17 +262,17 @@ test('someone joining during the final steal goes before it', () => {
   game.open('Lamp');
   assert.equal(current(game), 'Ana');
   assert.equal(game.view().final, true);
-  assert.equal(game.view().canJoin, true);
+  assert.equal(game.view().closed, null);
 });
 
 test('joining closes once the final steals start, and when the game is over', () => {
   const game = started({ Ana: 1, Ben: 2, Cy: 3 });
   for (const gift of ['Mug', 'Socks', 'Lamp']) game.open(gift);
   steal(game, 'Lamp');
-  assert.equal(game.view().canJoin, false);
+  assert.ok(game.view().closed);
   assert.throws(() => game.join('Late'), /final steals have started/);
   game.keep();
-  assert.equal(game.view().canJoin, false);
+  assert.ok(game.view().closed);
   assert.throws(() => game.join('Late'), /game is over/);
   assert.equal(game.players.length, 3);
 });
@@ -302,7 +304,7 @@ test('a finished game can always be undone', () => {
   game.keep();
   game.back(); // to Cy, who was choosing
   assert.equal(current(game), 'Cy');
-  assert.equal(game.view().canJoin, false);
+  assert.ok(game.view().closed);
   game.keep();
 
   game.remove('Ben'); // clears the history
@@ -446,6 +448,54 @@ test('there is no break when only the final steals are left', () => {
   for (let i = 0; i < 20; i += 1) game.open(`Gift ${i}`);
   assert.equal(game.view().final, true);
   assert.equal(game.view().breakLeft, null);
+});
+
+test('each game follows the rules chosen for it', () => {
+  let time = 0;
+  const rules = chooseRules({ maxSteals: 1, maxPlayers: 3, breakAfter: 2, breakMinutes: 5 });
+  const game = new Game({ rules }, undefined, () => time);
+  for (const name of ['Ana', 'Ben', 'Cy']) game.join(name);
+  assert.match(game.view().closed, /full/);
+  assert.throws(() => game.join('Di'), /full/);
+  game.remove('Cy'); // makes room again
+  assert.equal(game.view().closed, null);
+  game.join('Di');
+
+  game.start();
+  game.open('Mug');
+  steal(game, 'Mug');
+  assert.equal(game.view().gifts[0].locked, true);
+  assert.equal(game.view().breakLeft, 5 * 60_000);
+  time += 5 * 60_000;
+  assert.deepEqual(new Game(JSON.parse(JSON.stringify(game))).rules, rules);
+  game.open('Hat');
+  assert.throws(() => steal(game, 'Mug'), /stolen once/);
+});
+
+test('three steals can be allowed, and the break can be turned off', () => {
+  const game = new Game({ rules: chooseRules({ maxSteals: 3, breakAfter: null }) });
+  for (let i = 0; i < 30; i += 1) game.join(`P${i}`);
+  game.start();
+  for (let i = 0; i < 3; i += 1) {
+    game.open(`Gift ${i}`);
+    steal(game, 'Gift 0');
+    assert.equal(game.view().gifts[0].locked, i === 2);
+    if (i === 0) game.open('Other');
+  }
+  while (!game.view().final) {
+    game.open('More');
+    assert.equal(game.view().breakLeft, null);
+  }
+});
+
+test('rules are checked, and default to the usual ones', () => {
+  assert.deepEqual(chooseRules(undefined), DEFAULT_RULES);
+  assert.deepEqual(new Game().rules, DEFAULT_RULES);
+  for (const bad of [
+    { maxSteals: 0 }, { maxSteals: 1.5 }, { maxSteals: null }, { maxSteals: '2' }, { maxPlayers: 1 },
+    { maxPlayers: 501 }, { breakAfter: 0 }, { breakMinutes: 0 }, { breakMinutes: 61 },
+  ]) assert.throws(() => chooseRules(bad), GameError, JSON.stringify(bad));
+  assert.equal('extra' in chooseRules({ extra: 1 }), false);
 });
 
 test('the log follows the game, leaving out undone moves', () => {

@@ -233,6 +233,20 @@ test('a game is archived a day after it ends', async () => {
   assert.equal((await postTo(`${there}/g/LDER/api/host/rename`, { giftId: gift.id, name: 'Cup' }, asKeeper)).status, 200);
 });
 
+test('a new game keeps the rules it was created with', async () => {
+  const make = (rules) => postTo(`${site}/api/admin/create`, { name: 'Ruled', rules }, asAdmin);
+  assert.equal((await make({ maxSteals: 0 })).status, 400);
+  const made = await (await make({ maxSteals: 3, maxPlayers: 2, breakAfter: null })).json();
+  const rules = { maxSteals: 3, maxPlayers: 2, breakAfter: null, breakMinutes: 10 };
+  assert.deepEqual(readGame(made.code).game.rules, rules);
+  const url = `${site}/g/${made.code}`;
+  assert.deepEqual((await stateAt(url)).rules, rules);
+  for (const [name, status] of [['Ana', 201], ['Ben', 201], ['Cy', 400]]) {
+    assert.equal((await postTo(`${url}/api/join`, { name })).status, status);
+  }
+  assert.equal(app.listGames().find((game) => game.code === made.code).maxPlayers, 2);
+});
+
 test('hosts control the break, and every screen hears when it runs out', async () => {
   const place = newFolder();
   const game = new Game();
@@ -287,7 +301,7 @@ test('game.json is imported once, with its moves worked out from the undo steps'
   console.log = () => {};
   const imported = await startApp(place);
   const [{ code: newCode, ...entry }] = imported.listGames();
-  assert.deepEqual(entry, { name: 'First game', hostKey: 'old-host-key', createdAt: null, phase: 'finished', players: 3 });
+  assert.deepEqual(entry, { name: 'First game', hostKey: 'old-host-key', createdAt: null, phase: 'finished', players: 3, maxPlayers: null });
   assert.equal((await (await fetch(`${imported.site}/api/imported`)).json()).code, newCode);
 
   const url = `${imported.site}/g/${newCode}`;

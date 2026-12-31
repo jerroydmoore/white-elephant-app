@@ -1,4 +1,4 @@
-import { cardFace, countDown, el, giftItems, post, watchGame } from './common.js';
+import { cardFace, countDown, el, giftItems, post, showRules, watchGame } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -17,7 +17,8 @@ $('add').addEventListener('submit', async (event) => {
   }
 });
 
-function render({ players, gifts, current, robbed, next, final, finalNext, phase, joinUrl, canJoin, breakLeft }) {
+function render({ players, gifts, current, robbed, next, final, finalNext, phase, joinUrl, closed, rules, breakLeft }) {
+  showRules(rules);
   const waiting = players.filter((p) => !p.done && !p.current).length;
 
   if ($('qr').dataset.url !== joinUrl) {
@@ -27,8 +28,8 @@ function render({ players, gifts, current, robbed, next, final, finalNext, phase
     $('join-url').textContent = joinUrl.replace(/^https?:\/\/|\/$/g, '');
   }
   // Nothing to scan once joining closes, so the gifts get the whole screen.
-  document.querySelector('aside').hidden = !canJoin;
-  document.body.classList.toggle('full', !canJoin);
+  document.querySelector('aside').hidden = Boolean(closed);
+  document.body.classList.toggle('full', Boolean(closed));
   $('qr-title').textContent = phase === 'lobby' ? 'Scan to draw your card' : 'Just arrived? Scan to join';
   $('qr-note').textContent =
     phase === 'lobby' ? '' : "It's not too late. You'll get a card that's still to come.";
@@ -51,7 +52,7 @@ function render({ players, gifts, current, robbed, next, final, finalNext, phase
     $('now-detail').textContent = 'Enjoy your gifts.';
   } else {
     $('now-title').textContent = players.length ? `${players.length} in the game` : 'Waiting for guests';
-    $('now-detail').textContent = players.length ? '' : 'Names appear here as people join.';
+    $('now-detail').textContent = players.length ? closed ?? '' : 'Names appear here as people join.';
   }
 
   $('break-timer').hidden = breakLeft === null;

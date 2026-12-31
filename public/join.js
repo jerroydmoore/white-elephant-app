@@ -1,4 +1,4 @@
-import { cardFace, cardName, countDown, giftItems, post, storageKey, watchGame } from './common.js';
+import { cardFace, cardName, countDown, giftItems, post, showRules, storageKey, watchGame } from './common.js';
 import { renderHost } from './host.js';
 import { renderTurn } from './turn.js';
 
@@ -30,17 +30,17 @@ $('join').addEventListener('submit', async (event) => {
 });
 
 function render() {
-  const { current, phase, me, robbed, gifts, final, canJoin, breakLeft } = state;
+  const { current, phase, me, robbed, gifts, final, closed, rules, breakLeft } = state;
   const onBreak = breakLeft !== null;
 
+  showRules(rules);
   $('gifts-section').hidden = !gifts.length;
   $('gifts').replaceChildren(...giftItems(gifts));
 
   $('story').hidden = phase !== 'finished';
-  $('join').hidden = Boolean(me) || !canJoin;
-  $('closed').hidden = Boolean(me) || canJoin;
-  $('closed-text').textContent =
-    phase === 'finished' ? 'This game is over.' : 'The final steals have started, so nobody else can join.';
+  $('join').hidden = Boolean(me) || Boolean(closed);
+  $('closed').hidden = Boolean(me) || !closed;
+  $('closed-text').textContent = closed ?? '';
   $('mine').hidden = !me;
   const next = Boolean(me) && current?.name === me.name;
   const myTurn = next && !onBreak;
@@ -68,7 +68,9 @@ function render() {
     : `${me.name}, you have the ${cardName(me.card)}.`;
   $('note').textContent = me.done
     ? 'You went first, so you get a final steal at the end.'
-    : "This can go up if more people join. Your card won't change.";
+    : closed
+      ? "Your card won't change."
+      : "This can go up if more people join. Your card won't change.";
   $('note').hidden = next || phase === 'finished' || (me.done && !me.finalSteal);
 
   if (current) {

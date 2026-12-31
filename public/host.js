@@ -155,7 +155,7 @@ export function renderHost(next) {
   $('back').hidden = !hasKey || !state.canGoBack;
   $('back').textContent = phase === 'finished' ? 'Undo game over' : 'Back';
 
-  $('add').hidden = !state.canJoin;
+  $('add').hidden = Boolean(state.closed);
   $('remove-section').hidden = !players.length;
   $('removable').replaceChildren(
     ...players.map(({ name }) => {

@@ -31,7 +31,7 @@ async function refresh() {
 }
 
 function gameItem(game) {
-  const { code, name, hostKey, createdAt, phase, players } = game;
+  const { code, name, hostKey, createdAt, phase, players, maxPlayers } = game;
   const link = (text, href) => el('a', { className: 'button', href }, text);
   const button = (text, kind) => {
     const node = el('button', { type: 'button' }, text);
@@ -42,7 +42,7 @@ function gameItem(game) {
   const facts = [
     code,
     PHASES[phase],
-    players === 1 ? '1 player' : `${players} players`,
+    maxPlayers ? `${players} of ${maxPlayers} players` : players === 1 ? '1 player' : `${players} players`,
     createdAt && new Date(createdAt).toLocaleDateString(undefined, { dateStyle: 'medium' }),
   ];
   return el(
@@ -84,13 +84,31 @@ for (const kind of ['rename', 'delete']) {
   });
 }
 
+// Turned off, the break's fields can't be filled in and don't have to be valid.
+const showBreak = () => {
+  $('break-options').hidden = $('break-options').disabled = !$('has-break').checked;
+};
+$('has-break').addEventListener('change', showBreak);
+showBreak();
+
+function chosenRules() {
+  const hasBreak = $('has-break').checked;
+  return {
+    maxSteals: Number($('max-steals').value),
+    maxPlayers: $('max-players').value ? Number($('max-players').value) : null,
+    breakAfter: hasBreak ? Number($('break-after').value) : null,
+    ...(hasBreak && { breakMinutes: Number($('break-minutes').value) }),
+  };
+}
+
 $('create').addEventListener('submit', async (event) => {
   event.preventDefault();
   const button = $('create').querySelector('button');
   button.disabled = true;
   try {
-    await send('create', { name: $('new-name').value });
-    $('new-name').value = '';
+    await send('create', { name: $('new-name').value, rules: chosenRules() });
+    $('create').reset();
+    showBreak();
     await refresh();
   } catch (error) {
     $('error').textContent = error.message;

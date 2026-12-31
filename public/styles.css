@@ -181,7 +181,12 @@ a { color: inherit; text-underline-offset: 3px; }
 .join input.code { font-size: 28px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; }
 .guest .admin { max-width: 720px; }
 .admin h1, #title { font-size: 38px; overflow-wrap: anywhere; }
-.admin .add { margin: 24px 0 8px; }
+.create { display: grid; gap: 10px; max-width: 420px; margin: 24px 0 32px; }
+.create > label { font-weight: 600; }
+.create fieldset { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.option { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; }
+.option input { flex: none; width: 96px; }
+.option input[type='checkbox'] { width: 24px; min-height: 24px; accent-color: var(--gold); }
 .games { padding: 0; list-style: none; }
 .games li { padding: 20px 0; border-top: 1px solid var(--line); }
 .games h2 { font-size: 22px; overflow-wrap: anywhere; }
@@ -249,7 +254,7 @@ a { color: inherit; text-underline-offset: 3px; }
 }
 .list { font-size: 20px; }
 .list li { min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
-/* Out of play: stolen twice, so nobody can take it. */
+/* Out of play: stolen as often as the rules allow, so nobody can take it. */
 .locked { color: #8f9ccd; }
 /* The ninja is nearly black, so it needs a light background. */
 .thefts { padding: 0 0.35em; border-radius: 0.5em; background: var(--card); color: var(--ink); font-size: 0.9em; font-weight: 600; white-space: nowrap; }
