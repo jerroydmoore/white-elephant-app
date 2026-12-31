@@ -107,6 +107,7 @@ export function renderHost(next) {
   $('host-turn').hidden = !hasKey || phase !== 'playing' || current.name === me?.name;
   $('back').hidden = !hasKey || !state.canGoBack;
 
+  $('add').hidden = !state.canJoin;
   $('remove-section').hidden = !players.length;
   $('removable').replaceChildren(
     ...players.map(({ name }) => {
@@ -119,9 +120,9 @@ export function renderHost(next) {
 }
 
 function hostStatus({ players, current, next, final, finalNext, phase }) {
-  if (phase === 'finished') return "That's everyone!";
+  if (phase === 'finished') return 'The game is over';
   if (phase === 'lobby') return players.length ? `${players.length} in the game` : 'Waiting for players';
-  if (final) return `${current.name} has the final steal`;
+  if (final) return `${current.name} can steal or keep`;
   if (finalNext) return `${current.name} is up. Next: ${finalNext}, final steal`;
   return next ? `${current.name} is up. Next: ${next}` : `${current.name} is up. No one left after this`;
 }

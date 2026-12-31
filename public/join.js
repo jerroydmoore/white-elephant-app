@@ -30,18 +30,21 @@ $('join').addEventListener('submit', async (event) => {
 });
 
 function render() {
-  const { current, phase, me, robbed, gifts, final } = state;
+  const { current, phase, me, robbed, gifts, final, canJoin } = state;
 
   $('gifts-section').hidden = !gifts.length;
   $('gifts').replaceChildren(...giftItems(gifts));
 
-  $('join').hidden = Boolean(me);
+  $('join').hidden = Boolean(me) || !canJoin;
+  $('closed').hidden = Boolean(me) || canJoin;
+  $('closed-text').textContent =
+    phase === 'finished' ? 'This game is over.' : 'The final steals have started, so nobody else can join.';
   $('mine').hidden = !me;
   const myTurn = Boolean(me) && current?.name === me.name;
   document.body.classList.toggle('my-turn', myTurn);
   $('my-turn').hidden = !myTurn;
   $('rules').hidden = myTurn;
-  $('robbed').textContent = robbed ? `${robbed.by} stole your ${robbed.gift}, so you go again. You can't steal it straight back.` : '';
+  $('robbed').textContent = robbed ? robbedText(state) : '';
   // On your own turn, the big card at the top already is the current card.
   $('now').hidden = !me || !current || myTurn;
   if (!me) {
@@ -53,7 +56,7 @@ function render() {
     shownCard = me.card.position;
     $('my-card').replaceChildren(cardFace(me.card, 'large'));
   }
-  $('status').textContent = statusText(me, myTurn, final);
+  $('status').textContent = statusText(state, myTurn);
   $('detail').textContent = me.gift
     ? `Your gift: ${me.gift}`
     : `${me.name}, you have the ${cardName(me.card)}.`;
@@ -64,12 +67,18 @@ function render() {
 
   if (current) {
     $('now-card').replaceChildren(cardFace(current.card, 'medium'));
-    $('now-title').textContent = final ? `${current.name} has the final steal` : `${current.name} is up now`;
+    $('now-title').textContent = final ? `${current.name} can steal or keep` : `${current.name} is up now`;
   }
 }
 
-function statusText({ ahead, done }, myTurn, final) {
-  if (myTurn && final) return 'You get the final steal!';
+function robbedText({ robbed, final, me }) {
+  if (final) return `${robbed.by} stole your ${robbed.gift} and left you the ${me?.gift}. Steal another gift, or keep it to end the game.`;
+  return `${robbed.by} stole your ${robbed.gift}, so you go again. You can't steal it straight back.`;
+}
+
+function statusText({ me: { ahead, done }, final, robbed, phase }, myTurn) {
+  if (phase === 'finished') return 'The game is over';
+  if (myTurn && final) return robbed ? "You've been robbed!" : 'You get a final steal!';
   if (myTurn) return "It's your turn!";
   if (done) return "You've had your turn";
   if (ahead === 0) return 'You go first';

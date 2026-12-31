@@ -62,6 +62,7 @@ test('the shared view gives away only the current card and who is next', () => {
     final: false,
     finalNext: null,
     robbed: null,
+    canJoin: true,
     canGoBack: false,
     gifts: [],
     players: players(),
@@ -76,6 +77,7 @@ test('the shared view gives away only the current card and who is next', () => {
     final: false,
     finalNext: null,
     robbed: null,
+    canJoin: true,
     canGoBack: true,
     players: players('Cy', ['Ben']),
   });
@@ -151,7 +153,7 @@ test('someone who was just robbed cannot take the same gift straight back', () =
   assert.deepEqual(holders(game), { Mug: 'Ben', Socks: 'Ana' });
 });
 
-test('whoever went first gets a final steal, which swaps the two gifts', () => {
+test('the first person can start a round of final steals, which are swaps', () => {
   const game = started({ Ana: 1, Ben: 2, Cy: 3 });
   game.open('Mug');
   assert.equal(game.viewFor('Ana').finalSteal, true);
@@ -162,10 +164,47 @@ test('whoever went first gets a final steal, which swaps the two gifts', () => {
   assert.equal(game.view().final, true);
   assert.throws(() => game.open('Another'), GameError);
   assert.throws(() => steal(game, 'Mug'), GameError);
-  steal(game, 'Lamp');
-  assert.equal(game.phase, 'finished');
+
+  steal(game, 'Lamp'); // Cy is robbed, gets the Mug, and chooses next
+  assert.equal(current(game), 'Cy');
+  assert.equal(game.view().final, true);
   assert.deepEqual(holders(game), { Mug: 'Cy', Socks: 'Ben', Lamp: 'Ana' });
-  assert.deepEqual(game.gifts.map((g) => g.steals), [0, 0, 1]);
+  assert.throws(() => steal(game, 'Lamp'), GameError); // not straight back
+  assert.throws(() => game.open('Another'), GameError);
+
+  steal(game, 'Socks');
+  assert.equal(current(game), 'Ben');
+  assert.deepEqual(holders(game), { Mug: 'Ben', Socks: 'Cy', Lamp: 'Ana' });
+  game.back();
+  assert.equal(current(game), 'Cy');
+  steal(game, 'Socks');
+  game.keep();
+  assert.equal(game.phase, 'finished');
+  assert.deepEqual(holders(game), { Mug: 'Ben', Socks: 'Cy', Lamp: 'Ana' });
+  assert.deepEqual(game.gifts.map((g) => g.steals), [0, 1, 1]);
+});
+
+test('final steals end by themselves when nothing is left to take', () => {
+  const game = started({ Ana: 1, Ben: 2 });
+  game.open('Mug');
+  game.open('Socks');
+  steal(game, 'Socks'); // Ben could only take the Socks straight back
+  assert.equal(game.phase, 'finished');
+  assert.equal(game.view().robbed, null);
+  assert.deepEqual(holders(game), { Mug: 'Ben', Socks: 'Ana' });
+
+  for (let i = 0; i < 200; i += 1) {
+    const big = started(Object.fromEntries(Array.from({ length: 8 }, (_, n) => [`P${n}`, n])));
+    for (let n = 0; n < 8; n += 1) big.open(`G${n}`);
+    let steals = 0;
+    while (big.phase === 'playing') {
+      const options = big.view().gifts.filter((g) => g.canSteal);
+      big.steal(options[Math.floor(Math.random() * options.length)].id);
+      steals += 1;
+      assert.equal(new Set(big.gifts.map((g) => g.holderId)).size, 8);
+    }
+    assert.ok(steals <= 16);
+  }
 });
 
 test('the final steal can be declined, and only then', () => {
@@ -200,10 +239,21 @@ test('someone joining during the final steal goes before it', () => {
   game.open('Lamp');
   assert.equal(current(game), 'Ana');
   assert.equal(game.view().final, true);
+  assert.equal(game.view().canJoin, true);
+});
+
+test('joining closes once the final steals start, and when the game is over', () => {
+  const game = started({ Ana: 1, Ben: 2, Cy: 3 });
+  for (const gift of ['Mug', 'Socks', 'Lamp']) game.open(gift);
+  steal(game, 'Lamp');
+  assert.equal(game.view().canJoin, false);
+  assert.throws(() => game.join('Late'), /final steals have started/);
   game.keep();
-  game.join('Later');
-  game.open('Book');
-  assert.equal(game.phase, 'finished'); // only one final steal per game
+  assert.equal(game.view().canJoin, false);
+  assert.throws(() => game.join('Late'), /game is over/);
+  assert.equal(game.players.length, 3);
+  game.reset();
+  assert.equal(game.view().canJoin, true);
 });
 
 test('removing people during the final steal passes it on or ends the game', () => {
@@ -215,6 +265,12 @@ test('removing people during the final steal passes it on or ends the game', () 
   assert.equal(current(game), 'Ben');
   game.remove('Cy');
   assert.equal(game.phase, 'finished');
+
+  const round = started({ Ana: 1, Ben: 2, Cy: 3 });
+  for (const gift of ['Mug', 'Socks', 'Lamp']) round.open(gift);
+  steal(round, 'Lamp');
+  round.remove('Cy'); // the person choosing
+  assert.equal(round.phase, 'finished');
 });
 
 test('gifts need a name, and turns need a game in progress', () => {
@@ -262,14 +318,6 @@ test('someone who joins mid-game always lands after the current turn', () => {
 test('a latecomer gets the next deck when no later card is left', () => {
   const game = withCards({ Ana: 51 }, { phase: 'playing', turn: 51 });
   assert.ok(game.join('Late').position >= 52);
-});
-
-test('joining after the last turn puts the latecomer up', () => {
-  const game = started({ Ana: 3 });
-  game.open('Mug');
-  game.join('Late');
-  assert.equal(game.phase, 'playing');
-  assert.equal(current(game), 'Late');
 });
 
 test('removing someone takes their gift and passes on their turn', () => {

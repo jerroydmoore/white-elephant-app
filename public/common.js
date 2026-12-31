@@ -11,7 +11,7 @@ const RULES = [
   'On your turn, open a new gift or steal one from someone else.',
   "If your gift is stolen, you go next, but you can't steal it straight back.",
   `A gift can only be stolen twice. Each ${STEAL_MARK} marks a steal.`,
-  'After the last turn, the first player gets a final steal: swap or keep.',
+  'After the last turn, the first player can steal or keep. Anyone robbed then chooses too, until someone keeps.',
 ];
 
 /** el('p', { className: 'x' }, 'text', child) builds a DOM node; text is never parsed as HTML. */

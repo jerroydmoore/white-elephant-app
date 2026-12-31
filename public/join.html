@@ -21,6 +21,12 @@
         <p class="watch">Not playing? <a href="spectate">Just spectate</a></p>
       </form>
 
+      <section id="closed" class="join" hidden>
+        <h1>White Elephant</h1>
+        <p id="closed-text"></p>
+        <p class="watch"><a href="spectate">See the gifts on the big screen</a></p>
+      </section>
+
       <section id="mine" class="mine" hidden>
         <div id="my-card"></div>
         <h1 id="status" aria-live="polite"></h1>
@@ -111,7 +117,7 @@
     <dialog id="keep-dialog">
       <form id="keep-form">
         <h2 id="keep-title"></h2>
-        <p>This is the last move, so it ends the game.</p>
+        <p>This ends the game.</p>
         <p id="keep-error" class="error" role="alert"></p>
         <menu>
           <button type="button" id="keep-cancel">Cancel</button>

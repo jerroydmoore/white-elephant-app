@@ -36,8 +36,8 @@ Every screen always shows these. To change them, edit `RULES` in `public/common.
 - On your turn, open a new gift or steal one from someone else.
 - If your gift is stolen, you go next, but you can't steal it straight back.
 - A gift can only be stolen twice.
-- After the last turn, whoever went first gets a final steal. They can swap their gift
-  for another, or keep it.
+- After the last turn, the first player can steal or keep. Anyone robbed then chooses
+  too, until someone keeps.
 
 ## Taking a turn
 
@@ -48,9 +48,11 @@ way, the game moves on by itself.
 After a steal, the person who lost their gift goes next, and then the order carries on.
 Gifts that have been stolen twice aren't offered.
 
-The final steal is a swap, so everybody still ends up with a gift, and then the game is
-over. It's skipped if there's nothing left to take. Someone who joins during it goes first.
- **Back** undoes the last step, gifts
+Final steals are swaps, so everybody still has a gift: the person robbed gets the thief's
+old one, then can steal from someone else (not the same gift straight back) or keep it.
+The game is over when someone keeps their gift or there's nothing left they could take.
+
+**Back** undoes the last step, gifts
 included. Removing a player also removes any gift they hold, and clears the undo steps.
 
 The spectate screen lists the players until the game starts, then the gifts and who has
@@ -66,7 +68,8 @@ under the rules. Each 🔥 marks a steal, and gifts stolen twice are grayed out.
 - Each card is dealt once. A second deck opens if the first runs out.
 - The QR code stays up during the game. Anyone who joins late draws a card that's
   still to come, so they never miss their turn.
-- If someone joins after the last turn, they're up next.
+- Someone who joins while the first player is still deciding on the final steal takes
+  their turn first. Joining closes once that first steal is made, or the game is over.
 
 The game is saved in `data/game.json`, so restarting the app picks up where you
 left off. **New game**, under **Host tools**, clears it.

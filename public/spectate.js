@@ -17,7 +17,7 @@ $('add').addEventListener('submit', async (event) => {
   }
 });
 
-function render({ players, gifts, current, robbed, next, final, finalNext, phase, joinUrl }) {
+function render({ players, gifts, current, robbed, next, final, finalNext, phase, joinUrl, canJoin }) {
   const waiting = players.filter((p) => !p.done && !p.current).length;
 
   if ($('qr').dataset.url !== joinUrl) {
@@ -26,6 +26,9 @@ function render({ players, gifts, current, robbed, next, final, finalNext, phase
     $('join-url').href = joinUrl;
     $('join-url').textContent = joinUrl.replace(/^https?:\/\//, '');
   }
+  // Nothing to scan once joining closes, so the gifts get the whole screen.
+  document.querySelector('aside').hidden = !canJoin;
+  document.body.classList.toggle('full', !canJoin);
   $('qr-title').textContent = phase === 'lobby' ? 'Scan to draw your card' : 'Just arrived? Scan to join';
   $('qr-note').textContent =
     phase === 'lobby' ? '' : "It's not too late. You'll get a card that's still to come.";
@@ -34,15 +37,18 @@ function render({ players, gifts, current, robbed, next, final, finalNext, phase
   $('now-next').textContent = next ? `Next up: ${next}. Get ready!` : '';
   if (finalNext) $('now-next').textContent = `Next up: ${finalNext}, for the final steal!`;
   if (final) {
-    $('now-title').textContent = `${current.name} has the final steal`;
-    $('now-detail').textContent = 'They can swap gifts with someone, or keep their own.';
+    const held = gifts.find((gift) => gift.holder === current.name)?.name;
+    $('now-title').textContent = `${current.name} can steal or keep`;
+    $('now-detail').textContent = robbed
+      ? `${robbed.by} stole their ${robbed.gift} and left the ${held}. Keeping it ends the game.`
+      : `They have the ${held}. Keeping it ends the game.`;
   } else if (phase === 'playing') {
     $('now-title').textContent = `${current.name} is up`;
     if (robbed) $('now-detail').textContent = `${robbed.by} stole their ${robbed.gift}`;
     else $('now-detail').textContent = waiting ? `${waiting} still to go` : 'Last player';
   } else if (phase === 'finished') {
-    $('now-title').textContent = "That's everyone!";
-    $('now-detail').textContent = 'Everyone has had a turn.';
+    $('now-title').textContent = 'The game is over!';
+    $('now-detail').textContent = 'Enjoy your gifts.';
   } else {
     $('now-title').textContent = players.length ? `${players.length} in the game` : 'Waiting for guests';
     $('now-detail').textContent = players.length ? '' : 'Names appear here as people join.';
