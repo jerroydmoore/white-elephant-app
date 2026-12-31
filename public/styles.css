@@ -93,7 +93,22 @@ input {
 }
 
 /* Guest phone */
-.guest main { max-width: 460px; margin: 0 auto; padding: 24px 20px 48px; }
+.guest { display: flex; flex-direction: column; }
+.guest main { width: 100%; max-width: 460px; margin: 0 auto; padding: 24px 20px 48px; }
+/* Ends the page: at the bottom of the screen on short pages, below the content on long ones. */
+.credits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 16px;
+  margin-top: auto;
+  padding: 8px 20px calc(8px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 14px;
+}
+.credits a { padding: 12px 0; }
 .join { display: grid; gap: 12px; padding-top: 8vh; }
 .join h1 { font-size: 44px; }
 .join > p:first-of-type { margin-bottom: 16px; color: var(--muted); font-size: 18px; }
@@ -116,7 +131,8 @@ a { color: inherit; text-underline-offset: 3px; }
 .turn button { min-height: 60px; font-size: 19px; }
 
 /* Host mode: the player page plus a fixed bar for running the turns. */
-.hosting main { padding-bottom: 180px; }
+/* Room to scroll the end of the page clear of the bar. */
+.hosting { padding-bottom: 140px; }
 .host-bar {
   position: fixed;
   inset: auto 0 0;
