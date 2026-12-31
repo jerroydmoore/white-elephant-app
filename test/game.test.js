@@ -277,6 +277,26 @@ test('joining closes once the final steals start, and when the game is over', ()
   assert.equal(game.view().canJoin, true);
 });
 
+test('renaming a gift fixes it everywhere, even in the undo steps', () => {
+  const game = started({ Ana: 1, Ben: 2, Cy: 3 });
+  game.open('Cofee Mug');
+  steal(game, 'Cofee Mug');
+  game.open('Socks');
+  const { id } = game.gifts[0];
+  game.rename(id, '  Coffee   Mug ');
+  assert.deepEqual(holders(game), { 'Coffee Mug': 'Ben', Socks: 'Ana' });
+  game.back();
+  assert.equal(game.view().robbed.gift, 'Coffee Mug');
+  game.back();
+  assert.deepEqual(holders(game), { 'Coffee Mug': 'Ana' });
+  for (const bad of ['', undefined, 'x'.repeat(41)]) assert.throws(() => game.rename(id, bad), GameError);
+  assert.throws(() => game.rename('nope', 'Lamp'), GameError);
+  steal(game, 'Coffee Mug');
+  game.rename(id, 'Teacup'); // while Ana is up after being robbed
+  assert.equal(game.view().robbed.gift, 'Teacup');
+  assert.equal(game.view().gifts[0].steals, 1);
+});
+
 test('a finished game can always be undone', () => {
   const game = started({ Ana: 1, Ben: 2, Cy: 3 });
   for (const gift of ['Mug', 'Socks', 'Lamp']) game.open(gift);

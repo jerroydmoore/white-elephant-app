@@ -1,4 +1,4 @@
-import { el, post, request } from './common.js';
+import { el, giftLabel, post, request } from './common.js';
 
 // Host mode: the ordinary player page, opened at /host, with controls for running the turns.
 const STORAGE_KEY = 'white-elephant-host';
@@ -7,6 +7,7 @@ const hosting = location.pathname.endsWith('/host');
 
 let state = null;
 let busy = false;
+let editing = null; // id of the gift in the edit dialog
 
 // The key arrives in the link; move it out of the address bar so it isn't shared by accident.
 function takeKey() {
@@ -54,6 +55,14 @@ async function remove(name) {
   if (yes) send('remove', { name });
 }
 
+function edit({ id, name, holder }) {
+  editing = id;
+  $('edit-title').textContent = `Edit ${holder}'s gift`;
+  $('edit-name').value = name;
+  $('edit-error').textContent = '';
+  $('edit-dialog').showModal();
+}
+
 if (hosting) {
   document.title = 'White Elephant: host';
   takeKey();
@@ -69,6 +78,17 @@ if (hosting) {
       $('add-name').value = '';
     } catch (error) {
       $('add-error').textContent = error.message;
+    }
+  });
+  $('edit-cancel').addEventListener('click', () => $('edit-dialog').close());
+  $('edit-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    $('edit-error').textContent = '';
+    try {
+      await post('api/host/rename', { giftId: editing, name: $('edit-name').value }, hostHeaders());
+      $('edit-dialog').close();
+    } catch (error) {
+      $('edit-error').textContent = error.message;
     }
   });
   $('reset').addEventListener('click', async () => {
@@ -91,7 +111,7 @@ if (hosting) {
 export function renderHost(next) {
   if (!hosting) return;
   state = next;
-  const { players, phase, current, me } = state;
+  const { players, gifts, phase, current, me } = state;
   const hasKey = Boolean(localStorage.getItem(STORAGE_KEY));
 
   document.body.classList.add('hosting');
@@ -109,6 +129,17 @@ export function renderHost(next) {
   $('back').textContent = phase === 'finished' ? 'Undo game over' : 'Back';
 
   $('add').hidden = !state.canJoin;
+  $('edit-section').hidden = !gifts.length;
+  $('editable').replaceChildren(
+    ...gifts.map((gift) => {
+      const button = el('button', { type: 'button' }, 'Edit');
+      button.setAttribute('aria-label', `Edit ${gift.name}`);
+      button.addEventListener('click', () => edit(gift));
+      const label = giftLabel(gift);
+      label.classList.add('name');
+      return el('li', {}, label, button);
+    }),
+  );
   $('remove-section').hidden = !players.length;
   $('removable').replaceChildren(
     ...players.map(({ name }) => {

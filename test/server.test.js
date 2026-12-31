@@ -87,6 +87,14 @@ test('two hosts recording a turn together only count once', async () => {
   assert.deepEqual(state.gifts.map((g) => [g.name, g.holder]), [['Mug', 'Ana']]);
 });
 
+test('only a host can rename a gift', async () => {
+  const [gift] = (await firstEvent()).gifts;
+  const body = { giftId: gift.id, name: 'Teacup' };
+  assert.equal((await post('/api/host/rename', body)).status, 403);
+  assert.equal((await post('/api/host/rename', body, asHost())).status, 200);
+  assert.equal((await firstEvent()).gifts[0].name, 'Teacup');
+});
+
 test('players can take their own turn, but nobody else\'s', async () => {
   const { gifts } = await firstEvent();
   const idOf = (name) => stored.game.players.find((p) => p.name === name).id;

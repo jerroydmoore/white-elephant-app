@@ -68,6 +68,10 @@
           </div>
           <p id="add-error" class="error" role="alert"></p>
         </form>
+        <div id="edit-section">
+          <h2>Edit gifts</h2>
+          <ul id="editable"></ul>
+        </div>
         <div id="remove-section">
           <h2>Remove someone</h2>
           <ul id="removable"></ul>
@@ -96,6 +100,19 @@
         <p id="open-error" class="error" role="alert"></p>
         <menu>
           <button type="button" id="open-cancel">Cancel</button>
+          <button class="primary">Save</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog id="edit-dialog">
+      <form id="edit-form">
+        <h2 id="edit-title"></h2>
+        <label for="edit-name">Gift</label>
+        <input id="edit-name" maxlength="40" autocomplete="off" required />
+        <p id="edit-error" class="error" role="alert"></p>
+        <menu>
+          <button type="button" id="edit-cancel">Cancel</button>
           <button class="primary">Save</button>
         </menu>
       </form>

@@ -26,6 +26,15 @@ export function cardAt(position) {
   };
 }
 
+function giftName(rawName) {
+  const name = typeof rawName === 'string' ? rawName.replace(/\s+/g, ' ').trim() : '';
+  if (!name) throw new GameError('Say what the gift is.');
+  if ([...name].length > MAX_GIFT_LENGTH) {
+    throw new GameError(`Keep the gift to ${MAX_GIFT_LENGTH} characters or fewer.`);
+  }
+  return name;
+}
+
 /**
  * phase:   'lobby' | 'playing' | 'finished'
  * turn:    position of the card being played (or last played once finished);
@@ -171,11 +180,7 @@ export class Game {
   open(rawName) {
     const player = this.#requireCurrent();
     if (this.final === 'now') throw new GameError('The final steal is a swap, so there are no new gifts to open.');
-    const name = typeof rawName === 'string' ? rawName.replace(/\s+/g, ' ').trim() : '';
-    if (!name) throw new GameError('Say what the gift is.');
-    if ([...name].length > MAX_GIFT_LENGTH) {
-      throw new GameError(`Keep the gift to ${MAX_GIFT_LENGTH} characters or fewer.`);
-    }
+    const name = giftName(rawName);
     this.#remember();
     this.gifts.push({ id: randomUUID(), name, holderId: player.id, steals: 0 });
     this.#advance();
@@ -225,6 +230,16 @@ export class Game {
     const previous = this.history.pop();
     if (!previous) throw new GameError("There's nothing to go back to.");
     Object.assign(this, previous);
+  }
+
+  /** Fix a typo. The undo steps are corrected too, so back() can't bring it back. */
+  rename(giftId, rawName) {
+    const name = giftName(rawName);
+    if (!this.gifts.some((g) => g.id === giftId)) throw new GameError('That gift is no longer in the game.');
+    for (const step of [this, ...this.history]) {
+      for (const gift of step.gifts) if (gift.id === giftId) gift.name = name;
+      if (step.robbed?.giftId === giftId) step.robbed = { ...step.robbed, gift: name };
+    }
   }
 
   /** By name, which is unique, because ids are private to each player. */

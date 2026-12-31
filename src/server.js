@@ -70,6 +70,7 @@ export function createApp({ store, joinUrl }) {
     },
     reset: () => game.reset(),
     remove: ({ name }) => game.remove(name),
+    rename: ({ giftId, name }) => game.rename(giftId, name),
   };
 
   // The current player can take these from their own phone, and so can any host.
